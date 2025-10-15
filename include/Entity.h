@@ -20,13 +20,13 @@ public:
     virtual ~Entity() = default;
 
     // Getters
-    int getHealth() { return health; }
-    int getMaxHealth() { return maxHealth; }
-    int getDamage() { return damage; }
-    int getSpeed() { return speed; }
-    int getCanMove() { return canMove; }
+    int getHealth() const { return health; }
+    int getMaxHealth() const { return maxHealth; }
+    int getDamage() const { return damage; }
+    int getSpeed() const { return speed; }
+    int getCanMove() const { return canMove; }
 
-    void setCanMove(int isCanMove) { canMove = isCanMove; }
+    void setCanMove(int step) { canMove = step; }
 
     void takeDamage(int dmg) {
         health -= dmg;

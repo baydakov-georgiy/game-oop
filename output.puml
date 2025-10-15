@@ -1,0 +1,220 @@
+@startuml
+
+
+
+
+
+/' Objects '/
+
+class Enemy {
+	+Enemy(int x, int y, char sprite, std::string color, int health, int damage, int speed, int aggroRange, ObjectTag tags)
+	-aggroRange : int
+	+getAggroRange() : int {query}
+	+clone() : std::unique_ptr<GameObject> {query}
+	+attack(Entity* target) : void
+}
+
+
+class Entity {
+	+Entity(int x, int y, char sprite, std::string color, int health, int damage, int speed, ObjectTag tags)
+	+~Entity()
+	+isAlive() : bool {query}
+	#canMove : int
+	#damage : int
+	+getCanMove() : int {query}
+	+getDamage() : int {query}
+	+getHealth() : int {query}
+	+getMaxHealth() : int {query}
+	+getSpeed() : int {query}
+	#health : int
+	#maxHealth : int
+	#speed : int
+	+move(int dx, int dy) : void
+	+setCanMove(int step) : void
+	+takeDamage(int dmg) : void
+}
+
+
+class Field {
+	+Field(int width, int height)
+	+Field(const Field& other)
+	+Field(Field&& other)
+	+operator=(const Field& other) : Field&
+	+operator=(Field&& other) : Field&
+	+getObjectAt(int x, int y) : GameObject*
+	+getPlayer() : Player*
+	-player : Player*
+	+hasEnemies() : bool
+	+isInBounds(int x, int y) : bool
+	+getHeight() : int
+	+getWidth() : int
+	-height : int
+	-width : int
+	-objects : std::vector<std::unique_ptr<GameObject>>
+	+getObjects() : std::vector<std::unique_ptr<GameObject>>& {query}
+	+addObject(std::unique_ptr<GameObject> obj) : void
+	+removeDeadEnemies() : void
+	+setPlayer(Player* p) : void
+}
+
+
+class Game {
+	+Game(int fieldWidth, int fieldHeigt)
+	+~Game()
+	-aiSystem : AISystem
+	-collisionSystem : CollisionSystem
+	-inputManager : InputManager
+	+proccessCommand(Command cmd) : bool
+	-running : bool
+	-cellSizeX : int
+	-cellSizeY : int
+	-field : std::unique_ptr<Field>
+	-player : std::unique_ptr<Player>
+	-oldSettings : struct termios
+	+clearScreen() : void
+	+draw() : void
+	+drawGrid() : void
+	+drawObjects() : void
+	+drawPlayer() : void
+	+drawUI() : void
+	+gameOver() : void
+	+gameWin() : void
+	+initLevel() : void
+	-initTerminal() : void
+	+moveCursor(int x, int y) : void
+	-restoreTerminal() : void
+	+run() : void
+}
+
+
+abstract class GameObject {
+	+GameObject(int x, int y, char sprite, std::string color, bool solid, ObjectTag tags)
+	+~GameObject()
+	+hasTag(ObjectTag tag) : bool
+	+isSolid() : bool {query}
+	#solid : bool
+	+getSprite() : char {query}
+	#sprite : char
+	+getX() : int {query}
+	+getY() : int {query}
+	#x : int
+	#y : int
+	#color : std::string
+	+getColor() : std::string {query}
+	+{abstract} clone() : std::unique_ptr<GameObject> {query}
+	#tags : uint32_t
+	+addTag(ObjectTag tag) : void
+	+removeTag(ObjectTag tag) : void
+	+setPosition(int newX, int newY) : void
+	+setX(int newX) : void
+	+setY(int newY) : void
+}
+
+
+class Player {
+	+Player(int x, int y)
+	-attackMode : AttackMode
+	+getAttackMode() : int
+	+getRange() : int
+	+getRangeDamage() : int
+	-level : int
+	-range : int
+	-rangeDamage : int
+	-xp : int
+	+clone() : std::unique_ptr<GameObject> {query}
+	+attack(Entity* target) : void
+	+toggleAttackMode() : void
+}
+
+
+class SlowCell {
+	+SlowCell(int x, int y, char sprite, std::string color, bool solid, ObjectTag tags)
+	+clone() : std::unique_ptr<GameObject> {query}
+}
+
+
+class Tower {
+	+Tower(int x, int y, char sprite, std::string color, int health, int damage, int speed, int aggroRange, ObjectTag tags, int stepBeforeSpawn)
+	-currentStep : int
+	+getCurrentStep() : int {query}
+	+getStepBeforeSpawn() : int {query}
+	-stepBeforeSpawn : int
+	+clone() : std::unique_ptr<GameObject> {query}
+	+setCurrentStep(int newStep) : void
+}
+
+
+class Wall {
+	+Wall(int x, int y, char sprite, std::string color)
+	+clone() : std::unique_ptr<GameObject> {query}
+}
+
+
+enum AttackMode {
+	CLOSE_COMBAT
+	RANGED_COMBAT
+}
+
+
+enum ObjectTag {
+	TAG_ENEMY
+	TAG_NONE
+	TAG_PLAYER
+	TAG_SLOW_CELL
+	TAG_STATIC
+	TAG_TOWER
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+Enemy <|-- Tower
+
+
+Entity <|-- Enemy
+
+
+Entity <|-- Player
+
+
+GameObject <|-- Entity
+
+
+GameObject <|-- SlowCell
+
+
+GameObject <|-- Wall
+
+
+
+
+
+/' Aggregation relationships '/
+
+Field o-- GameObject
+
+
+Field o-- Player
+
+
+Game o-- Field
+
+
+Game o-- Player
+
+
+Player *-- AttackMode
+
+
+
+
+
+
+/' Nested objects '/
+
+
+
+@enduml

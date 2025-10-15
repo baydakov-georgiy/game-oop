@@ -32,7 +32,7 @@ class Game {
     int cellSizeY = 1;
 
 public:
-    Game(int fieldWidth = 20, int fieldHeigt = 15) 
+    Game(int fieldWidth = 20, int fieldHeigt = 15)
         : field(std::make_unique<Field>(fieldWidth, fieldHeigt)),
           player(std::make_unique<Player>(1, 1)) {
         

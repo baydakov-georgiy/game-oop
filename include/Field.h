@@ -3,6 +3,7 @@
 #include "GameObject.h"
 #include "Player.h"
 #include "Enemy.h"
+#include <algorithm>
 #include <vector>
 #include <memory>
 
@@ -13,10 +14,11 @@ class Field {
     std::vector<std::unique_ptr<GameObject>> objects;
 
 public:
-    Field(int width, int height)
-        : width(width), height(height), player(nullptr) {}
+    Field(int w, int h) : player(nullptr) {
+        width = std::clamp(w, 10, 25);
+        height = std::clamp(h, 10, 25);
+    }
 
-    // Deep copy
     Field(const Field& other)
         : width(other.width), height(other.height), player(other.player) {
         objects.reserve(other.objects.size());
@@ -25,7 +27,6 @@ public:
         }
     }
 
-    // Move
     Field(Field&& other) noexcept
         : width(other.width), height(other.height), 
           player(other.player), objects(std::move(other.objects)) {
@@ -34,7 +35,6 @@ public:
         other.player = nullptr;
     }
 
-    // Copy = 
     Field& operator=(const Field& other) {
         if (this != &other) {
             width = other.width;
@@ -50,7 +50,6 @@ public:
         return *this;
     }
 
-    // Move =
     Field& operator=(Field&& other) noexcept {
         if (this != &other) {
             width = other.width;
