@@ -1,0 +1,230 @@
+#include <iostream>
+#include <memory>
+#include <termios.h>
+#include <unistd.h>
+#include "AISystem.h"
+#include "CollisionSystem.h"
+#include "Field.h"
+#include "InputManager.h"
+#include "Player.h"
+#include "Enemy.h"
+#include "SlowCell.h"
+#include "StaticObject.h"
+
+class Game {
+    // game state
+    bool running;
+
+    // game world
+    std::unique_ptr<Field> field;
+    std::unique_ptr<Player> player;
+
+    // terminal
+    struct termios oldSettings;
+
+    // systems
+    InputManager inputManager;
+    CollisionSystem collisionSystem;
+    AISystem aiSystem;
+
+    // render
+    int cellSizeX = 2;
+    int cellSizeY = 1;
+
+public:
+    Game(int fieldWidth = 20, int fieldHeigt = 15) 
+        : field(std::make_unique<Field>(fieldWidth, fieldHeigt)),
+          player(std::make_unique<Player>(1, 1)) {
+        
+        field->setPlayer(player.get());
+        initLevel();
+        initTerminal();
+    }
+
+    bool proccessCommand(Command cmd) {
+        int dx = 0;
+        int dy = 0;
+
+        if (player->getCanMove() != 0 && player->getCanMove() < 2) {
+            player->setCanMove(player->getCanMove() + 1);
+        } else {
+            player->setCanMove(0);
+        }
+
+        switch(cmd) {
+            case Command::MOVE_DOWN:
+                dy++;
+                break;
+            case Command::MOVE_LEFT:
+                dx--;
+                break;
+            case Command::MOVE_RIGHT:
+                dx++;
+                break;
+            case Command::MOVE_UP:
+                dy--;
+                break;
+            case Command::QUIT:
+                running = false;
+                break;
+            case Command::CHANGE_ATTACK_MODE:
+                player->toggleAttackMode();
+                break;
+            case Command::ATTACK:
+                if (player->getAttackMode() == AttackMode::CLOSE_COMBAT) {
+                    Command newCmd = inputManager.getCommand();
+                    proccessCommand(newCmd);
+                } else {
+                    Direction direction;
+                    while ((direction = inputManager.getDirection()) == Direction::NONE);
+                    collisionSystem.tryAttackRange(*field, direction);
+                }
+                break;
+            case Command::NONE:
+            default:
+                return false;
+                break;
+        }
+
+        collisionSystem.tryMovePlayer(*field, dx, dy);
+        return true;
+    }
+
+    void run() {
+        while (running) {
+            draw(); 
+
+            if (!player->isAlive()) {
+                gameOver();
+                break;
+            }
+
+            if (!field->hasEnemies()) {
+                gameWin();
+                break;
+            }
+
+            Command cmd = inputManager.getCommand();
+            bool success = proccessCommand(cmd);
+
+            if (!success) continue;
+
+            aiSystem.updateEnemies(*field, collisionSystem);
+            field->removeDeadEnemies();
+        }
+    }
+
+    void initLevel() {
+        field->addObject(std::make_unique<Wall>(2, 3));
+        field->addObject(std::make_unique<Wall>(2, 4));
+        field->addObject(std::make_unique<Wall>(2, 5));
+
+        field->addObject(std::make_unique<Enemy>(15, 10));
+        field->addObject(std::make_unique<Enemy>(13, 1));
+
+        field->addObject(std::make_unique<Tower>(18, 13));
+        field->addObject(std::make_unique<SlowCell>(4, 4));
+    }
+
+    void draw() {
+        clearScreen();
+        drawGrid();
+        drawObjects();
+        drawPlayer();
+        drawUI();
+    }
+
+    void moveCursor(int x, int y) {
+        std::cout << "\033[" << y << ";" << x << "H";
+    }
+
+    void clearScreen() {
+        std::cout << "\033[2J\033[H";
+    }
+
+    void drawUI() {
+        int y = field->getHeight() + 1;
+        Player* player = field->getPlayer();
+        moveCursor(0, y);
+        std::cout << "HP: " << player->getHealth() << " / " << player->getMaxHealth() << std::endl;
+        if (player->getAttackMode() == AttackMode::CLOSE_COMBAT) {
+            std::cout << "Damage: " << player->getDamage() << std::endl;
+        } else {
+            std::cout << "Range Damage: " << player->getRangeDamage() << std::endl;
+        }
+    }
+
+    void drawGrid() {
+        int width = field->getWidth();
+        int height = field->getHeight();
+        for (int j = 0; j < height; j++) {
+            for (int i = 0; i < width; i++) {
+                std::cout << ". ";
+            }
+            std::cout << '\n';
+        }
+    }
+
+    void drawPlayer() {
+        Player* player = field->getPlayer();
+        if (!player) return;
+
+        int screenX = cellSizeX*player->getX() + 1;
+        int screenY = cellSizeY*player->getY() + 1;
+
+        moveCursor(screenX, screenY);
+        std::cout << player->getColor() << player->getSprite() << "\033[0m";
+        std::cout << std::endl;
+    }
+
+    void drawObjects() {
+        for (auto& object : field->getObjects()) {
+            int screenX = cellSizeX*object->getX() + 1;
+            int screenY = cellSizeY*object->getY() + 1;
+            moveCursor(screenX, screenY);
+            std::cout << object->getColor() << object->getSprite() << "\033[0m";
+            std::cout << std::endl;
+        }
+    }
+
+    void gameOver() {
+        std::cout << "\033[2J\033[H";
+        std::cout << "\033[31m";
+        std::cout << "╔════════════════════════════╗\n";
+        std::cout << "║         GAME OVER!         ║\n";
+        std::cout << "╚════════════════════════════╝\n";
+        std::cout << "\033[0m";
+        
+        char c;
+        read(STDIN_FILENO, &c, 1);
+    }
+
+    void gameWin() {
+        std::cout << "\033[2J\033[H";
+        std::cout << "\033[32m";
+        std::cout << "╔════════════════════════════╗\n";
+        std::cout << "║          GAME WIN!         ║\n";
+        std::cout << "╚════════════════════════════╝\n";
+        std::cout << "\033[0m";
+        
+        char c;
+        read(STDIN_FILENO, &c, 1);
+    }
+
+    ~Game() {
+        restoreTerminal();
+    }
+
+private:
+    void initTerminal() {
+        tcgetattr(STDIN_FILENO, &oldSettings);
+        struct termios newSettings = oldSettings;
+        newSettings.c_lflag &= ~(ICANON | ECHO);
+        tcsetattr(STDIN_FILENO, TCSANOW, &newSettings);
+    }
+
+    void restoreTerminal() {
+        clearScreen();
+        tcsetattr(STDIN_FILENO, TCSANOW, &oldSettings);
+    }
+};
