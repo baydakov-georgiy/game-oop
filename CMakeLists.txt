@@ -4,7 +4,13 @@ project(RpgGame LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+set(GAME_SOURCES
+    src/Player.cpp
+    src/Field.cpp
+    src/Hand.cpp
+)
+
 include_directories(${CMAKE_SOURCE_DIR}/include)
 
-add_executable(game main.cpp)
+add_executable(game main.cpp ${GAME_SOURCES})
 

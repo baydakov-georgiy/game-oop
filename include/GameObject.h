@@ -54,4 +54,9 @@ public:
     void removeTag(ObjectTag tag) {
         tags &= ~tag;
     }
+
+    bool isEnemy() {
+        return hasTag(ObjectTag::TAG_ENEMY) 
+            || hasTag(ObjectTag::TAG_TOWER);
+    }
 };

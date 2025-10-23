@@ -1,3 +1,5 @@
+#pragma once
+
 #include "Enemy.h"
 #include "GameObject.h"
 #include <memory>

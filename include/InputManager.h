@@ -10,7 +10,10 @@ enum class Command {
     MOVE_RIGHT,
     ATTACK,
     CHANGE_ATTACK_MODE,
-    QUIT
+    QUIT,
+    CONFIRM,
+    CANCEL,
+    CAST_SPELL,
 };
 
 enum class Direction {
@@ -35,6 +38,9 @@ public:
             case 'q': return Command::QUIT;
             case 'e': return Command::CHANGE_ATTACK_MODE;
             case ' ': return Command::ATTACK;
+            case '\n': return Command::CONFIRM; // Enter
+            case 27: return Command::CANCEL; // ESC
+            case 'c': return Command::CAST_SPELL;
             default: return Command::NONE;
         }
     }

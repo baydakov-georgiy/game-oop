@@ -1,3 +1,4 @@
+#include <cmath>
 #include <iostream>
 #include <memory>
 #include <termios.h>
@@ -10,6 +11,8 @@
 #include "Enemy.h"
 #include "SlowCell.h"
 #include "StaticObject.h"
+#include "AttackSystem.h"
+#include "TargetingSystem.h"
 
 class Game {
     // game state
@@ -26,22 +29,83 @@ class Game {
     InputManager inputManager;
     CollisionSystem collisionSystem;
     AISystem aiSystem;
+    TargettingSystem targettingSystem;
+    AttackSystem* attackSystem;
 
     // render
     int cellSizeX = 2;
     int cellSizeY = 1;
 
 public:
-    Game(int fieldWidth = 20, int fieldHeigt = 15)
+    Game(int fieldWidth = 20, int fieldHeigt = 15) 
         : field(std::make_unique<Field>(fieldWidth, fieldHeigt)),
           player(std::make_unique<Player>(1, 1)) {
         
         field->setPlayer(player.get());
+        attackSystem = new AttackSystem(field.get(), player.get());
         initLevel();
         initTerminal();
     }
 
+
+    bool processTargetting(Command cmd) {
+        switch(cmd) {
+            case Command::MOVE_UP:
+                targettingSystem.moveCursor(0, -1, *field);
+                break;
+            case Command::MOVE_DOWN:
+                targettingSystem.moveCursor(0, 1, *field);
+                break;
+            case Command::MOVE_LEFT:
+                targettingSystem.moveCursor(-1, 0, *field);
+                break;
+            case Command::MOVE_RIGHT:
+                targettingSystem.moveCursor(1, 0, *field);
+                break;
+            case Command::CONFIRM:
+                if (targettingSystem.confirm()) {
+                    return execute_targeting();
+                }
+                break;
+            case Command::CANCEL:
+                targettingSystem.cancel();
+                return false;
+            case Command::QUIT:
+                running = false;
+                break;
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    bool execute_targeting() {
+        switch (targettingSystem.getTargettingMode()) {
+            case TargettingMode::RANGED_ATTACK: {
+                int dmg = player->getRangeDamage();
+                int targetX = targettingSystem.getCursorX();
+                int targetY = targettingSystem.getCursorY();
+
+                if (player->isInAttackRange(targetX, targetY)) {
+                    attackSystem->takeDamageToCell(dmg, targetX, targetY);
+                    return true;
+                }
+
+                return false;
+            }
+            case TargettingMode::SPELL_CAST: {
+                
+            }
+            case TargettingMode::NONE:
+            default:
+                return true;
+        }
+    }
+
     bool proccessCommand(Command cmd) {
+        if (targettingSystem.getIsActive()) {
+            return processTargetting(cmd);
+        }
         int dx = 0;
         int dy = 0;
 
@@ -75,19 +139,25 @@ public:
                     Command newCmd = inputManager.getCommand();
                     proccessCommand(newCmd);
                 } else {
-                    Direction direction;
-                    while ((direction = inputManager.getDirection()) == Direction::NONE);
-                    collisionSystem.tryAttackRange(*field, direction);
+                    targettingSystem.startRangedAttack(player.get());
+                }
+                break;
+            case Command::CAST_SPELL:
+                if (player->getHand().getSize()) {
+                    
                 }
                 break;
             case Command::NONE:
             default:
                 return false;
-                break;
         }
 
         collisionSystem.tryMovePlayer(*field, dx, dy);
         return true;
+    }
+
+    bool is_update_field() {
+        return !targettingSystem.getIsActive();
     }
 
     void run() {
@@ -109,8 +179,10 @@ public:
 
             if (!success) continue;
 
-            aiSystem.updateEnemies(*field, collisionSystem);
-            field->removeDeadEnemies();
+            if (is_update_field()) {
+                aiSystem.updateEnemies(*field, collisionSystem);
+                field->removeDeadEnemies();
+            }
         }
     }
 
@@ -132,6 +204,7 @@ public:
         drawObjects();
         drawPlayer();
         drawUI();
+        drawCursor();
     }
 
     void moveCursor(int x, int y) {
@@ -152,6 +225,34 @@ public:
         } else {
             std::cout << "Range Damage: " << player->getRangeDamage() << std::endl;
         }
+
+
+        Hand& hand = player->getHand();
+        int spellIndex = 0;
+        for (const auto& spell : hand.getSpells()) {
+            std::cout << spellIndex << ". " << spell->getName() << std::endl;
+            spellIndex++;
+        }
+    }
+
+    void drawCursor() {
+        if (!targettingSystem.getIsActive()) return;
+
+        int cursorX = targettingSystem.getCursorX();
+        int cursorY = targettingSystem.getCursorY();
+        int cellX = cellSizeX * cursorX + 1;
+        int cellY = cellSizeY * cursorY + 1;
+
+        moveCursor(cellX, cellY);
+
+        if (player->isInAttackRange(cursorX, cursorY)) {
+            std::cout << "\033[32m"; // GREEN COLOR      
+        } else {
+            std::cout << "\033[31m"; // RED COLOR
+        }
+
+        std::cout << "O";
+        std::cout << "\033[0m" << std::endl;
     }
 
     void drawGrid() {
@@ -159,10 +260,15 @@ public:
         int height = field->getHeight();
         for (int j = 0; j < height; j++) {
             for (int i = 0; i < width; i++) {
+                if (targettingSystem.getIsActive() && player->isInAttackRange(i, j)) {
+                    std::cout << "\033[44m";
+                }
                 std::cout << ". ";
+                std::cout << "\033[0m";
             }
             std::cout << '\n';
         }
+        std::cout << "\033[0m";
     }
 
     void drawPlayer() {
