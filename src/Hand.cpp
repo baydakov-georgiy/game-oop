@@ -1,5 +1,6 @@
 #include "Hand.h"
 #include "DirectDamageSpell.h"
+#include "AreaDamageSpell.h"
 #include "Field.h"
 #include "Player.h"
 #include <random>
@@ -39,14 +40,14 @@ void Hand::addRandomSpell() {
         case SpellType::DIRECT_DAMAGE:
             addSpell(std::make_unique<DirectDamageSpell>());
             break;
-        #if 0
         case SpellType::AREA_DAMAGE:
-            //addSpell(std::make_unique<AreaDamageSpell>());
+            addSpell(std::make_unique<AreaDamageSpell>());
             break;
+#if 0
         case SpellType::HEAL:
             // addSpell(std::make_unique<HealSpell>());
             break;
-        #endif
+#endif
         case SpellType::SPELL_TYPE_COUNT:
             break;
     }
