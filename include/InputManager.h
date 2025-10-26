@@ -24,8 +24,22 @@ enum class Direction {
     LEFT
 };
 
+enum class Numbers {
+    ZERO=0,
+    ONE=1,
+    TWO=2,
+    THREE=3,
+    FOUR=4,
+};
+
 class InputManager {
 public:
+    char getChar() {
+        char ch = ' ';
+        read(STDIN_FILENO, &ch, 1);
+        return ch;
+    }
+
     Command getCommand() {
         char cmd = ' ';
         read(STDIN_FILENO, &cmd, 1);

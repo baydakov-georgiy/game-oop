@@ -1,4 +1,4 @@
-#include <cmath>
+#include <cctype>
 #include <iostream>
 #include <memory>
 #include <termios.h>
@@ -64,7 +64,9 @@ public:
                 break;
             case Command::CONFIRM:
                 if (targettingSystem.confirm()) {
-                    return execute_targeting();
+                    return attackSystem->executeAttack(
+                            targettingSystem.getCursorX(),
+                            targettingSystem.getCursorY());
                 }
                 break;
             case Command::CANCEL:
@@ -79,28 +81,6 @@ public:
         return true;
     }
 
-    bool execute_targeting() {
-        switch (targettingSystem.getTargettingMode()) {
-            case TargettingMode::RANGED_ATTACK: {
-                int dmg = player->getRangeDamage();
-                int targetX = targettingSystem.getCursorX();
-                int targetY = targettingSystem.getCursorY();
-
-                if (player->isInAttackRange(targetX, targetY)) {
-                    attackSystem->takeDamageToCell(dmg, targetX, targetY);
-                    return true;
-                }
-
-                return false;
-            }
-            case TargettingMode::SPELL_CAST: {
-                
-            }
-            case TargettingMode::NONE:
-            default:
-                return true;
-        }
-    }
 
     bool proccessCommand(Command cmd) {
         if (targettingSystem.getIsActive()) {
@@ -139,14 +119,27 @@ public:
                     Command newCmd = inputManager.getCommand();
                     proccessCommand(newCmd);
                 } else {
+                    attackSystem->setAttackType(AttackType::RANGE);
                     targettingSystem.startRangedAttack(player.get());
                 }
                 break;
-            case Command::CAST_SPELL:
-                if (player->getHand().getSize()) {
-                    
+            case Command::CAST_SPELL: {
+                Hand& hand = player->getHand();
+                int spellIndex = hand.getSize();
+                char ch;
+                while (spellIndex >= hand.getSize()) {
+                    ch = inputManager.getChar();
+                    if (ch == 27) return false; // IF ESC
+                    if (std::isdigit(ch)) {
+                        spellIndex = ch - '0';
+                    }
                 }
+                Spell* spell = hand.getSpell(spellIndex);
+                attackSystem->setActiveSpellIndex(spellIndex);
+                attackSystem->setAttackType(AttackType::SPELL);
+                targettingSystem.startCastSpell(player.get(), spell);
                 break;
+            }
             case Command::NONE:
             default:
                 return false;
@@ -156,7 +149,7 @@ public:
         return true;
     }
 
-    bool is_update_field() {
+    bool isUpdateField() {
         return !targettingSystem.getIsActive();
     }
 
@@ -179,7 +172,7 @@ public:
 
             if (!success) continue;
 
-            if (is_update_field()) {
+            if (isUpdateField()) {
                 aiSystem.updateEnemies(*field, collisionSystem);
                 field->removeDeadEnemies();
             }

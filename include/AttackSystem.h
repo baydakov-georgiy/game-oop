@@ -4,9 +4,18 @@
 #include "Field.h"
 #include "GameObject.h"
 
+enum class AttackType {
+    RANGE,
+    SPELL,
+    NONE,
+};
+
 class AttackSystem {
     Field *field;
     Player *player;
+    AttackType attackType = AttackType::NONE;
+    int activeSpellIndex = -1;
+
 public:
     AttackSystem(Field* _field, Player* _player)
         : field(_field), player(_player) {}
@@ -20,16 +29,45 @@ public:
         }
     }
 
-    void takeDamageToRadius(int dmg, int radius, int centerX, int centerY) {
+    void takeDamageToArea(int dmg, int area, int centerX, int centerY) {
         for (auto& obj : field->getObjects()) {
             if (!obj->isEnemy()) continue;
             int x = obj->getX();
             int y = obj->getY();
-            if (x >= centerX - radius && x <= centerX + radius
-                    && y >= centerY - radius && y <= centerY + radius) {
+            if (x >= centerX - area && x <= centerX + area 
+                    && y >= centerY - area && y <= centerY + area) {
                 Enemy* enemy = static_cast<Enemy*>(obj.get());
                 enemy->takeDamage(dmg);
             }
         }
     }
+
+    bool executeAttack(int targetX, int targetY) {
+        switch (attackType) {
+            case AttackType::RANGE: {
+                int dmg = player->getRangeDamage();
+                if (player->isInAttackRange(targetX, targetY)) {
+                    takeDamageToCell(dmg, targetX, targetY);
+                    return true;
+                }
+                return false;
+            }
+            case AttackType::SPELL: {
+                Hand& hand = player->getHand();
+                if (activeSpellIndex == -1) return false;
+                hand.useSpell(activeSpellIndex, *field, player, targetX, targetY);
+                activeSpellIndex = -1;
+                return true;
+            }
+            case AttackType::NONE:
+            default:
+                return false;
+        }
+    }
+
+    AttackType getAttackType() { return attackType; }
+    int getActiveSpellIndex() { return activeSpellIndex; }
+    
+    void setAttackType(AttackType type) { attackType = type; }
+    void setActiveSpellIndex(int spellIdnex) { activeSpellIndex = spellIdnex; }
 };

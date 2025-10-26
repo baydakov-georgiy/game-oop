@@ -7,10 +7,11 @@
 #include "GameObject.h"
 
 class DirectDamageSpell : public Spell {
+    std::string name = "DirectDamage";
+    int range = 5;
+    int damage = 10;
+    SpellType type = SpellType::DIRECT_DAMAGE;
 public:
-    DirectDamageSpell(const std::string name = "DirectDamage", int range = 5, int damage = 30)
-        : Spell(name, range, damage, SpellType::DIRECT_DAMAGE) {}
-
     bool use(Field& field, Player* caster, int targetX, int targetY) override {
         if (!field.isInBounds(targetX, targetY)) {
             return false;
@@ -29,5 +30,16 @@ public:
         Enemy* enemy = static_cast<Enemy*>(target);
         enemy->takeDamage(damage);
         return true;
+    }
+
+    virtual std::string getName() override { return name; }
+    virtual int getRange() override { return range; }
+    virtual int getDamage() override { return damage; }
+    virtual SpellType getType() override { return type; } 
+
+    bool isInRange(int casterX, int casterY, int targetX, int targetY) override {
+        int dx = targetX - casterX;
+        int dy = targetY - casterY;
+        return (dx * dx + dy * dy) <= (range * range);
     }
 };

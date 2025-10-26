@@ -1,10 +1,11 @@
 #include "Player.h"
 #include "Field.h"
+#include "Spell.h"
 
 enum class TargettingMode {
     NONE,
-    RANGED_ATTACK,
-    SPELL_CAST,
+    DIRECT_ATTACK,
+    AREA_ATTACK,
 };
 
 class TargettingSystem {
@@ -22,8 +23,29 @@ public:
     TargettingMode getTargettingMode() { return mode; }
 
     void startRangedAttack(Player* player) {
-        isActive = true;        
-        mode = TargettingMode::RANGED_ATTACK;
+        isActive = true;
+        mode = TargettingMode::DIRECT_ATTACK;
+
+        cursorX = player->getX();
+        cursorY = player->getY();
+    }
+
+    void startCastSpell(Player* player, Spell* spell) {
+        if (!spell) return;
+
+        switch (spell->getType()) {
+            case SpellType::DIRECT_DAMAGE:
+                mode = TargettingMode::DIRECT_ATTACK;
+                break;
+            case SpellType::AREA_DAMAGE:
+                mode = TargettingMode::AREA_ATTACK;
+                break;
+            case SpellType::SPELL_TYPE_COUNT:
+            default:
+                return;
+        }
+
+        isActive = true;
 
         cursorX = player->getX();
         cursorY = player->getY();
