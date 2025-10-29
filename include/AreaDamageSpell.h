@@ -1,12 +1,12 @@
 #pragma once
 
-#include "Spell.h"
+#include "IAreaDamageSpell.h"
 #include "Field.h"
 #include "Player.h"
 #include "Enemy.h"
 #include "GameObject.h"
 
-class AreaDamageSpell : public Spell {
+class AreaDamageSpell : public IAreaDamageSpell {
     std::string name = "AreaDamage";
     int range = 5;
     int area = 2;

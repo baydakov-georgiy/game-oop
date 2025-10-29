@@ -1,0 +1,209 @@
+
+@startuml
+
+
+
+
+
+/' Objects '/
+
+class AreaDamageSpell {
+	+getType() : SpellType
+	-type : SpellType
+	+isInRange(int casterX, int casterY, int targetX, int targetY) : bool
+	+use(Field& field, Player* caster, int targetX, int targetY) : bool
+	-area : int
+	-damage : int
+	+getAreaSize() : int
+	+getDamage() : int
+	+getRange() : int
+	-range : int
+	+getName() : std::string
+	-name : std::string
+}
+
+
+class DamageTower {
+	+DamageTower(int x, int y, char sprite, std::string color, int health, int damage, int speed, int aggroRange, ObjectTag tags, int attackRange, int cooldown)
+	+canAttack() : bool {query}
+	+tryAttackPlayer(Player* player, Field& field) : bool
+	-attackRange : int
+	-cooldown : int
+	-currentCooldown : int
+	+getAttackRange() : int {query}
+	+getCurrentCooldown() : int {query}
+	-getDistance(int ax, int ay, int bx, int by) : int
+	-spell : std::unique_ptr<DirectDamageSpell>
+	+clone() : std::unique_ptr<GameObject> {query}
+	-setCurrentCooldown(int cd) : void
+	+updateCooldown() : void
+}
+
+
+class DirectDamageSpell {
+	+DirectDamageSpell(int range, int damage)
+	+getType() : SpellType
+	-type : SpellType
+	+isInRange(int casterX, int casterY, int targetX, int targetY) : bool
+	+use(Field& field, Player* caster, int targetX, int targetY) : bool
+	-areaSize : int
+	-damage : int
+	+getAreaSize() : int
+	+getDamage() : int
+	+getRange() : int
+	-range : int
+	+getName() : std::string
+	-name : std::string
+}
+
+
+class Enemy {
+}
+
+
+abstract class GameObject {
+}
+
+
+class Hand {
+	+Hand(int maxSize)
+	+getSpell(int index) : Spell*
+	+addSpell(std::unique_ptr<Spell> spell) : bool
+	+isEmpty() : bool {query}
+	+isFull() : bool {query}
+	+isIndexInRange(int index) : bool {query}
+	+useSpell(int index, Field& field, Player* caster, int targetX, int targetY) : bool
+	+getMaxSize() : int {query}
+	+getSize() : int {query}
+	-maxSize : int
+	-spells : std::vector<std::unique_ptr<Spell>>
+	+getSpells() : std::vector<std::unique_ptr<Spell>>& {query}
+	+addRandomSpell() : void
+	+removeSpell(int index) : void
+}
+
+
+class IAreaDamageSpell {
+}
+
+
+class IDirectDamageSpell {
+}
+
+
+class ITrapSpell {
+}
+
+
+class Player {
+}
+
+
+abstract class Spell {
+	+~Spell()
+	+{abstract} isInRange(int casterX, int casterY, int targetX, int targetY) : bool
+	+isInRange(int casterX, int casterY, int targetX, int targetY) : bool
+	+{abstract} use(Field& field, Player* caster, int targetX, int targetY) : bool
+	+{abstract} getAreaSize() : int
+	+{abstract} getDamage() : int
+	+{abstract} getRange() : int
+	+{abstract} getType() : int
+	+{abstract} getName() : std::string
+}
+
+class Trap {
+	+Trap(int x, int y, int damage, char sprite, std::string color)
+	-activated : bool
+	+isActivated() : bool {query}
+	-damage : int
+	+getDamage() : int {query}
+	+clone() : std::unique_ptr<GameObject> {query}
+	+activate(Enemy* enemy) : void
+}
+
+
+class TrapSpell {
+	+getType() : SpellType
+	-type : SpellType
+	+isInRange(int casterX, int casterY, int targetX, int targetY) : bool
+	+use(Field& field, Player* caster, int targetX, int targetY) : bool
+	-areaSize : int
+	-damage : int
+	+getAreaSize() : int
+	+getDamage() : int
+	+getRange() : int
+	-range : int
+	+getName() : std::string
+	-name : std::string
+}
+
+enum SpellType {
+	AREA_DAMAGE
+	DIRECT_DAMAGE
+	SPELL_TYPE_COUNT
+	TRAP
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+Enemy <|-- DamageTower
+
+
+GameObject <|-- Trap
+
+
+IAreaDamageSpell <|-- AreaDamageSpell
+
+
+IDirectDamageSpell <|-- DirectDamageSpell
+
+
+ITrapSpell <|-- TrapSpell
+
+
+Spell <|-- IAreaDamageSpell
+
+
+Spell <|-- IDirectDamageSpell
+
+
+Spell <|-- ITrapSpell
+
+
+
+
+
+/' Aggregation relationships '/
+
+AreaDamageSpell *-- SpellType
+
+
+DamageTower o-- DirectDamageSpell
+
+
+DirectDamageSpell *-- SpellType
+
+
+Hand o-- Spell
+
+
+
+Player *-- Hand
+
+
+TrapSpell *-- SpellType
+
+
+
+
+
+
+/' Nested objects '/
+
+
+
+@enduml

@@ -1,13 +1,12 @@
 #pragma once
 
-#include "Spell.h"
+#include "ITrapSpell.h"
 #include "Field.h"
 #include "Player.h"
-#include "Enemy.h"
 #include "GameObject.h"
 #include "Trap.h"
 
-class TrapSpell : public Spell {
+class TrapSpell : public ITrapSpell {
     std::string name = "Trap";
     int range = 3;
     int damage = 50;
@@ -24,13 +23,11 @@ public:
             return false;
         }
 
-        // Проверяем, можно ли разместить ловушку (клетка должна быть пустой)
         GameObject* existingObject = field.getObjectAt(targetX, targetY);
         if (existingObject) {
             return false;
         }
 
-        // Создаем и размещаем ловушку
         field.addObject(std::make_unique<Trap>(targetX, targetY, damage));
         return true;
     }

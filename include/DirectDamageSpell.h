@@ -1,12 +1,12 @@
 #pragma once
 
-#include "Spell.h"
+#include "IDirectDamageSpell.h"
 #include "Field.h"
 #include "Player.h"
 #include "Enemy.h"
 #include "GameObject.h"
 
-class DirectDamageSpell : public Spell {
+class DirectDamageSpell : public IDirectDamageSpell {
     std::string name = "DirectDamage";
     int range;
     int damage;
@@ -42,7 +42,7 @@ public:
     virtual std::string getName() override { return name; }
     virtual int getRange() override { return range; }
     virtual int getDamage() override { return damage; }
-    virtual SpellType getType() override { return type; } 
+    virtual SpellType getType() override { return type; }
     int getAreaSize() override { return areaSize; }
 
     bool isInRange(int casterX, int casterY, int targetX, int targetY) override {
