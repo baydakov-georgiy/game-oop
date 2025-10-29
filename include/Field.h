@@ -84,6 +84,16 @@ public:
         return x >= 0 && x < width && y >= 0 && y < height;
     }
 
+    std::vector<GameObject*> getObjectsAt(int x, int y) {
+        std::vector<GameObject*> result;
+        for (auto& obj : objects) {
+            if (obj->getX() == x && obj->getY() == y) {
+                result.push_back(obj.get());
+            }
+        }
+        return result;
+    }
+
     GameObject* getObjectAt(int x, int y);
     void removeDeadEnemies();
     bool hasEnemies();

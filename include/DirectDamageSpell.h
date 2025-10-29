@@ -8,34 +8,42 @@
 
 class DirectDamageSpell : public Spell {
     std::string name = "DirectDamage";
-    int range = 5;
-    int damage = 10;
-    SpellType type = SpellType::DIRECT_DAMAGE;
+    int range;
+    int damage;
+    int areaSize;
+    SpellType type;
 public:
+    DirectDamageSpell(int range = 5, int damage = 100)
+        : range(range), damage(damage), areaSize(1), type(SpellType::DIRECT_DAMAGE) {}
     bool use(Field& field, Player* caster, int targetX, int targetY) override {
         if (!field.isInBounds(targetX, targetY)) {
             return false;
         }
 
-        if (!isInRange(caster->getX(), caster->getY(), targetX, targetY)) {
+        if (caster && !isInRange(caster->getX(), caster->getY(), targetX, targetY)) {
             return false;
         }
 
         GameObject* target = field.getObjectAt(targetX, targetY);
-        if (!target || (!target->hasTag(ObjectTag::TAG_ENEMY) 
-                        && !target->hasTag(ObjectTag::TAG_TOWER))) {
-            return false;
+        if (target && (target->hasTag(ObjectTag::TAG_ENEMY) 
+                        || target->hasTag(ObjectTag::TAG_TOWER))) {
+            Enemy* enemy = static_cast<Enemy*>(target);
+            enemy->takeDamage(damage);
         }
 
-        Enemy* enemy = static_cast<Enemy*>(target);
-        enemy->takeDamage(damage);
+        if (!caster) {
+            field.getPlayer()->takeDamage(damage);
+        }
+
         return true;
+
     }
 
     virtual std::string getName() override { return name; }
     virtual int getRange() override { return range; }
     virtual int getDamage() override { return damage; }
     virtual SpellType getType() override { return type; } 
+    int getAreaSize() override { return areaSize; }
 
     bool isInRange(int casterX, int casterY, int targetX, int targetY) override {
         int dx = targetX - casterX;

@@ -55,7 +55,10 @@ public:
             case AttackType::SPELL: {
                 Hand& hand = player->getHand();
                 if (activeSpellIndex == -1) return false;
-                hand.useSpell(activeSpellIndex, *field, player, targetX, targetY);
+                bool success = hand.useSpell(activeSpellIndex, *field, player, targetX, targetY);
+
+                if (!success) return false;
+
                 activeSpellIndex = -1;
                 return true;
             }

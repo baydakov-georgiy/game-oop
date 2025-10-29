@@ -1,4 +1,5 @@
 #include "Field.h"
+#include "Trap.h"
 
 GameObject* Field::getObjectAt(int x, int y) {
     for (const auto& obj : objects) {
@@ -10,13 +11,29 @@ GameObject* Field::getObjectAt(int x, int y) {
 }
 
 void Field::removeDeadEnemies() {
-    for (int i = objects.size() - 1; i >= 0; --i) {
-        if (!objects[i]->hasTag(ObjectTag::TAG_ENEMY) && !objects[i]->hasTag(ObjectTag::TAG_TOWER)) continue;
+    int xpGainded = 0;
 
-        Enemy* enemy = static_cast<Enemy*>(objects[i].get());
-        if (!enemy->isAlive()) {
-            objects.erase(objects.begin() + i);
+    for (int i = objects.size() - 1; i >= 0; --i) {
+        auto& obj = objects[i];
+
+        if (obj->hasTag(ObjectTag::TAG_ENEMY) || obj->hasTag(ObjectTag::TAG_TOWER)) {
+            Enemy* enemy = static_cast<Enemy*>(obj.get());
+            if (!enemy->isAlive()) {
+                xpGainded += player->getXPPerKill();
+                objects.erase(objects.begin() + i);
+            }
         }
+
+        else if (obj->hasTag(ObjectTag::TAG_TRAP)) {
+            Trap* trap = static_cast<Trap*>(obj.get());
+            if (trap->isActivated()) {
+                objects.erase(objects.begin() + i);
+            }
+        }
+    }
+
+    if (xpGainded > 0 && player) {
+        player->addXP(xpGainded);
     }
 }
 

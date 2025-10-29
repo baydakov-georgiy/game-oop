@@ -13,6 +13,8 @@ class Hand {
 public:
     Hand(int maxSize = 4) : maxSize(maxSize) {
         addRandomSpell();
+        addRandomSpell();
+        addRandomSpell();
     }
 
     bool isFull() const { return spells.size() >= maxSize; }

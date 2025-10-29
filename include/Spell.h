@@ -8,6 +8,7 @@ class Field;
 enum class SpellType {
     DIRECT_DAMAGE,
     AREA_DAMAGE,
+    TRAP,
     //HEAL,
     SPELL_TYPE_COUNT,
 };
@@ -21,6 +22,7 @@ public:
     virtual int getDamage() = 0;
     virtual SpellType getType() = 0;
     virtual bool isInRange(int casterX, int casterY, int targetX, int targetY) = 0;
+    virtual int getAreaSize() = 0;
 
 #if 0
     bool isInRange(int casterX, int casterY, int targetX, int targetY) {

@@ -14,17 +14,24 @@ class TargettingSystem {
     int cursorY;
     int maxRange;
     TargettingMode mode;
+    Spell* activeSpell;
+    Player* activePlayer;
+
 public:
-    TargettingSystem() : isActive(false), cursorX(0), cursorY(0), maxRange(0), mode(TargettingMode::NONE) {}
+    TargettingSystem() : isActive(false), cursorX(0), cursorY(0), maxRange(0), mode(TargettingMode::NONE), activeSpell(nullptr), activePlayer(nullptr) {}
     bool getIsActive() { return isActive; }
     int getCursorX() { return cursorX; }
     int getCursorY() { return cursorY; }
     int getMaxRange() { return maxRange; }
     TargettingMode getTargettingMode() { return mode; }
+    Spell* getActiveSpell() { return activeSpell; }
+    Player* getActivePlayer() { return activePlayer; }
 
     void startRangedAttack(Player* player) {
         isActive = true;
         mode = TargettingMode::DIRECT_ATTACK;
+        activePlayer = player;
+        activeSpell = nullptr;
 
         cursorX = player->getX();
         cursorY = player->getY();
@@ -33,8 +40,14 @@ public:
     void startCastSpell(Player* player, Spell* spell) {
         if (!spell) return;
 
+        activeSpell = spell;
+        activePlayer = player;
+
         switch (spell->getType()) {
             case SpellType::DIRECT_DAMAGE:
+                mode = TargettingMode::DIRECT_ATTACK;
+                break;
+            case SpellType::TRAP:
                 mode = TargettingMode::DIRECT_ATTACK;
                 break;
             case SpellType::AREA_DAMAGE:
@@ -72,5 +85,17 @@ public:
     void cancel() {
         isActive = false;
         mode = TargettingMode::NONE;
+    }
+
+    bool isInTargetArea(int x, int y) {
+        if (!isActive) return false;
+
+        if (mode == TargettingMode::AREA_ATTACK && activeSpell) {
+            int areaSize = activeSpell->getAreaSize();
+            return x >= cursorX && x < cursorX + areaSize
+                && y >= cursorY && y < cursorY + areaSize;
+        }
+
+        return x == cursorX && y == cursorY;
     }
 };

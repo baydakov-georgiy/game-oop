@@ -13,6 +13,7 @@
 #include "StaticObject.h"
 #include "AttackSystem.h"
 #include "TargetingSystem.h"
+#include "SpellFactory.h"
 
 class Game {
     // game state
@@ -35,6 +36,12 @@ class Game {
     // render
     int cellSizeX = 2;
     int cellSizeY = 1;
+
+    // spells
+    std::vector<std::unique_ptr<Spell>> spellChoices;
+    bool isChoosingSpell = false;
+
+    int step = 0;
 
 public:
     Game(int fieldWidth = 20, int fieldHeigt = 15) 
@@ -155,6 +162,20 @@ public:
 
     void run() {
         while (running) {
+            step++;
+            if (player->canLevelUp() && !isChoosingSpell) {
+                player->levelUp();
+                showSpellChoice();
+            }
+
+            if (isChoosingSpell) {
+                char ch;
+                do {
+                    ch = inputManager.getChar();
+                } while (!processSpellChoice(ch));
+                continue;
+            }
+
             draw(); 
 
             if (!player->isAlive()) {
@@ -188,6 +209,7 @@ public:
         field->addObject(std::make_unique<Enemy>(13, 1));
 
         field->addObject(std::make_unique<Tower>(18, 13));
+        field->addObject(std::make_unique<DamageTower>(10, 5));
         field->addObject(std::make_unique<SlowCell>(4, 4));
     }
 
@@ -212,7 +234,9 @@ public:
         int y = field->getHeight() + 1;
         Player* player = field->getPlayer();
         moveCursor(0, y);
-        std::cout << "HP: " << player->getHealth() << " / " << player->getMaxHealth() << std::endl;
+        std::cout << "HP: " << player->getHealth() << " / " << player->getMaxHealth();
+        std::cout << " | Level: " << player->getLevel();
+        std::cout << " | XP: " << player->getXP() << "/" << player->getXPToNextLevel() << std::endl;
         if (player->getAttackMode() == AttackMode::CLOSE_COMBAT) {
             std::cout << "Damage: " << player->getDamage() << std::endl;
         } else {
@@ -220,6 +244,7 @@ public:
         }
 
 
+        std::cout << "Spells\n";
         Hand& hand = player->getHand();
         int spellIndex = 0;
         for (const auto& spell : hand.getSpells()) {
@@ -233,19 +258,60 @@ public:
 
         int cursorX = targettingSystem.getCursorX();
         int cursorY = targettingSystem.getCursorY();
-        int cellX = cellSizeX * cursorX + 1;
-        int cellY = cellSizeY * cursorY + 1;
 
-        moveCursor(cellX, cellY);
+        bool canUse = false;
+        Player *p = targettingSystem.getActivePlayer();
+        Spell* spell = targettingSystem.getActiveSpell();
 
-        if (player->isInAttackRange(cursorX, cursorY)) {
-            std::cout << "\033[32m"; // GREEN COLOR      
-        } else {
-            std::cout << "\033[31m"; // RED COLOR
+        if (spell) {
+            canUse = spell->isInRange(p->getX(), p->getY(), cursorX, cursorY);
+        } else if (p) {
+            canUse = player->isInAttackRange(cursorX, cursorY);
         }
 
-        std::cout << "O";
-        std::cout << "\033[0m" << std::endl;
+        if (targettingSystem.getTargettingMode() == TargettingMode::AREA_ATTACK && spell) {
+            int areaSize = spell->getAreaSize();
+
+            for (int dy = 0; dy < areaSize; dy++) {
+                for (int dx = 0; dx < areaSize; dx++) {
+                    int x = cursorX + dx;
+                    int y = cursorY + dy;
+
+                    if (!field->isInBounds(x, y)) continue;
+
+                    int cellX = cellSizeX * x + 1;
+                    int cellY = cellSizeY * y + 1;
+
+                    moveCursor(cellX, cellY);
+
+                    if (canUse) {
+                        std::cout << "\033[43m"; // YELLOW
+                    } else {
+                        std::cout << "\033[41m"; // RED
+                    }
+
+                    std::cout << "  ";
+                    std::cout << "\033[0m";
+                }
+            }
+        } else {
+            int cellX = cellSizeX * cursorX + 1;
+            int cellY = cellSizeY * cursorY + 1;
+
+            moveCursor(cellX, cellY);
+
+            if (canUse) {
+                std::cout << "\033[32m"; // GREEN
+            } else {
+                std::cout << "\033[31m"; // RED
+            }
+
+            std::cout << "X";
+            std::cout << "\033[0m";
+        }
+    
+    std::cout << "\033[0m" << std::endl;
+
     }
 
     void drawGrid() {
@@ -253,11 +319,30 @@ public:
         int height = field->getHeight();
         for (int j = 0; j < height; j++) {
             for (int i = 0; i < width; i++) {
-                if (targettingSystem.getIsActive() && player->isInAttackRange(i, j)) {
+                bool inRange = false;
+                bool inTargetArea = targettingSystem.isInTargetArea(i, j);
+
+                if (targettingSystem.getIsActive()) {
+                    Player* p = targettingSystem.getActivePlayer();
+                    Spell* spell = targettingSystem.getActiveSpell();
+
+                    if (spell) {
+                        inRange = spell->isInRange(p->getX(), p->getY(), i, j);
+                    } else if (p) {
+                        inRange = player->isInAttackRange(i, j);
+                    }
+                }
+
+                if (inTargetArea) {
+                    std::cout << "\033[41m";
+                }
+
+                else if (inRange) {
                     std::cout << "\033[44m";
                 }
-                std::cout << ". ";
-                std::cout << "\033[0m";
+
+                std::cout << ".";
+                std::cout << "\033[0m" << " ";
             }
             std::cout << '\n';
         }
@@ -312,6 +397,43 @@ public:
 
     ~Game() {
         restoreTerminal();
+    }
+
+    void showSpellChoice() {
+        isChoosingSpell = true;
+        spellChoices = SpellFactory::createThreeRandomSpells();
+        
+        clearScreen();
+        std::cout << "\033[33m"; // YELLOW
+        std::cout << "╔════════════════════════════╗\n";
+        std::cout << "║      LEVEL UP!             ║\n";
+        std::cout << "║  Choose a new spell:       ║\n";
+        std::cout << "╚════════════════════════════╝\n";
+        std::cout << "\033[0m\n";
+        
+        for (int i = 0; i < spellChoices.size(); i++) {
+            std::cout << i << ". " << spellChoices[i]->getName() 
+                      << " (Range: " << spellChoices[i]->getRange()
+                      << ", Damage: " << spellChoices[i]->getDamage() << ")\n";
+        }
+        
+        std::cout << "\nPress 0, 1, or 2 to choose\n";
+    }
+
+    bool processSpellChoice(char ch) {
+        if (!std::isdigit(ch)) return false;
+        
+        int choice = ch - '0';
+        if (choice < 0 || choice >= spellChoices.size()) return false;
+        
+        Hand& hand = player->getHand();
+        if (!hand.isFull()) {
+            hand.addSpell(std::move(spellChoices[choice]));
+        }
+        
+        spellChoices.clear();
+        isChoosingSpell = false;
+        return true;
     }
 
 private:

@@ -14,12 +14,15 @@ class AreaDamageSpell : public Spell {
     SpellType type = SpellType::AREA_DAMAGE;
 public:
     bool use(Field& field, Player* caster, int targetX, int targetY) override {
+        if (!isInRange(caster->getX(), caster->getY(), targetX, targetY)) {
+            return false;
+        }
         for (auto& obj : field.getObjects()) {
             if (!obj->isEnemy()) continue;
             int x = obj->getX();
             int y = obj->getY();
-            if (x >= targetX - area && x <= targetX + area 
-                    && y >= targetY - area && y <= targetY + area) {
+            if (x >= targetX && x < targetX + area 
+                    && y >= targetY && y < targetY + area) {
                 Enemy* enemy = static_cast<Enemy*>(obj.get());
                 enemy->takeDamage(damage);
             }
@@ -27,11 +30,11 @@ public:
         return true;
     }
 
-    virtual std::string getName() override { return name; }
-    virtual int getRange() override { return range; }
-    virtual int getDamage() override { return damage; }
-    virtual SpellType getType() override { return type; } 
-    virtual int getArea() { return area; }
+    std::string getName() override { return name; }
+    int getRange() override { return range; }
+    int getDamage() override { return damage; }
+    SpellType getType() override { return type; } 
+    int getAreaSize() override { return area; }
 
     bool isInRange(int casterX, int casterY, int targetX, int targetY) override {
         int dx = targetX - casterX;

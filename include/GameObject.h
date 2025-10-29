@@ -11,6 +11,8 @@ enum ObjectTag : uint32_t {
     TAG_PLAYER = 1 << 2,
     TAG_TOWER = 1 << 3,
     TAG_SLOW_CELL = 1 << 4,
+    TAG_TRAP = 1 << 5,
+    TAG_DAMAGE_TOWER = 1 << 6,
 };
 
 class GameObject {

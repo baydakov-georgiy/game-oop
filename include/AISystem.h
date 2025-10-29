@@ -3,8 +3,10 @@
 #include "Field.h"
 #include "CollisionSystem.h"
 #include "GameObject.h"
+#include "DamageTower.h"
 #include "Tower.h"
 #include <cmath>
+#include "Trap.h"
 #include <memory>
 
 class AISystem {
@@ -27,6 +29,13 @@ public:
                 continue;
             }
 
+            if (obj && obj->hasTag(ObjectTag::TAG_DAMAGE_TOWER)) {
+                DamageTower* damageTower = static_cast<DamageTower*>(obj.get());
+                if (!damageTower->isAlive()) continue;
+                updateDamageTower(damageTower, player, field);
+                continue;
+            }
+
             if (obj && !obj->hasTag(ObjectTag::TAG_ENEMY)) continue;
 
             Enemy* enemy = static_cast<Enemy*>(obj.get());
@@ -42,8 +51,20 @@ private:
         int ex = enemy->getX();
         int ey = enemy->getY();
 
+
+        auto objectsAtPos = field.getObjectsAt(ex, ey);
+        for (auto obj : objectsAtPos) {
+            if (obj->hasTag(ObjectTag::TAG_TRAP)) {
+                Trap* trap = static_cast<Trap*>(obj);
+                if (!trap->isActivated()) {
+                    trap->activate(enemy);
+                    break;
+                }
+            }
+        }
+
         int distance = getDistance(ex, ey, playerX, playerY);
-        
+
         if (distance > enemy->getAggroRange()) {
             return;
         }
@@ -87,6 +108,11 @@ private:
         int dx = std::abs(x2 - x1);
         int dy = std::abs(y2 - y1);
         return (dx <= 1 && dy <= 1 && (dx + dy) > 0);
+    }
+
+    void updateDamageTower(DamageTower* tower, Player* player, Field& field) {
+        tower->updateCooldown();
+        tower->tryAttackPlayer(player, field);
     }
 
     void moveTowards(Enemy* enemy, int targetX, int targetY,

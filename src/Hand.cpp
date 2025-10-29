@@ -1,9 +1,7 @@
 #include "Hand.h"
-#include "DirectDamageSpell.h"
-#include "AreaDamageSpell.h"
 #include "Field.h"
 #include "Player.h"
-#include <random>
+#include "SpellFactory.h"
 
 bool Hand::addSpell(std::unique_ptr<Spell> spell) {
     if (isFull()) return false;
@@ -27,28 +25,6 @@ void Hand::removeSpell(int index) {
 }
 
 void Hand::addRandomSpell() {
-    static std::random_device rd;
-    static std::mt19937 gen(rd());
-    std::uniform_int_distribution<> dis(
-        0,
-        static_cast<int>(SpellType::SPELL_TYPE_COUNT) - 1
-    );
-    
-    SpellType type = static_cast<SpellType>(dis(gen));
-    
-    switch(type) {
-        case SpellType::DIRECT_DAMAGE:
-            addSpell(std::make_unique<DirectDamageSpell>());
-            break;
-        case SpellType::AREA_DAMAGE:
-            addSpell(std::make_unique<AreaDamageSpell>());
-            break;
-#if 0
-        case SpellType::HEAL:
-            // addSpell(std::make_unique<HealSpell>());
-            break;
-#endif
-        case SpellType::SPELL_TYPE_COUNT:
-            break;
-    }
+    if (isFull()) return;
+    spells.push_back(SpellFactory::createRandomSpell());
 }
