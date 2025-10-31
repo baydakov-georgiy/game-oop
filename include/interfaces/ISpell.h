@@ -13,9 +13,9 @@ enum class SpellType {
     SPELL_TYPE_COUNT,
 };
 
-class Spell {
+class ISpell {
 public:
-    virtual ~Spell() = default;
+    virtual ~ISpell() = default;
     virtual bool use(Field& field, Player* caster, int targetX, int targetY) = 0;
     virtual std::string getName() = 0;
     virtual int getRange() = 0;

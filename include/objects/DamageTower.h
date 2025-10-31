@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Enemy.h"
-#include "GameObject.h"
-#include "DirectDamageSpell.h"
+#include "objects/Enemy.h"
+#include "objects/GameObject.h"
+#include "spells/DirectDamageSpell.h"
 #include <memory>
 #include <cmath>
 

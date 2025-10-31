@@ -1,10 +1,10 @@
 #pragma once
 
-#include "IDirectDamageSpell.h"
+#include "interfaces/IDirectDamageSpell.h"
 #include "Field.h"
-#include "Player.h"
-#include "Enemy.h"
-#include "GameObject.h"
+#include "objects/Player.h"
+#include "objects/Enemy.h"
+#include "objects/GameObject.h"
 
 class DirectDamageSpell : public IDirectDamageSpell {
     std::string name = "DirectDamage";
@@ -24,15 +24,19 @@ public:
             return false;
         }
 
-        GameObject* target = field.getObjectAt(targetX, targetY);
-        if (target && (target->hasTag(ObjectTag::TAG_ENEMY) 
-                        || target->hasTag(ObjectTag::TAG_TOWER))) {
-            Enemy* enemy = static_cast<Enemy*>(target);
-            enemy->takeDamage(damage);
-        }
-
         if (!caster) {
             field.getPlayer()->takeDamage(damage);
+            return true;
+        }
+
+        GameObject* target = field.getObjectAt(targetX, targetY);
+
+        if (target && target->hasTag(ObjectTag::TAG_ENEMY)) {
+            Enemy* enemy = static_cast<Enemy*>(target);
+            enemy->takeDamage(damage);
+            return true;
+        } else {
+            return false;
         }
 
         return true;

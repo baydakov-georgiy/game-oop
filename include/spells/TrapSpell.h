@@ -1,10 +1,10 @@
 #pragma once
 
-#include "ITrapSpell.h"
+#include "interfaces/ITrapSpell.h"
 #include "Field.h"
-#include "Player.h"
-#include "GameObject.h"
-#include "Trap.h"
+#include "objects/Player.h"
+#include "objects/GameObject.h"
+#include "objects/Trap.h"
 
 class TrapSpell : public ITrapSpell {
     std::string name = "Trap";

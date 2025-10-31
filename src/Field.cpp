@@ -1,5 +1,5 @@
 #include "Field.h"
-#include "Trap.h"
+#include "objects/Trap.h"
 
 GameObject* Field::getObjectAt(int x, int y) {
     for (const auto& obj : objects) {

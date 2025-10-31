@@ -1,8 +1,8 @@
 #pragma once
 
-#include "GameObject.h"
-#include "Player.h"
-#include "Enemy.h"
+#include "objects/GameObject.h"
+#include "objects/Player.h"
+#include "objects/Enemy.h"
 #include <vector>
 #include <memory>
 

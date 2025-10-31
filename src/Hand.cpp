@@ -1,9 +1,9 @@
-#include "Hand.h"
+#include "objects/Hand.h"
 #include "Field.h"
-#include "Player.h"
-#include "SpellFactory.h"
+#include "objects/Player.h"
+#include "spells/SpellFactory.h"
 
-bool Hand::addSpell(std::unique_ptr<Spell> spell) {
+bool Hand::addSpell(std::unique_ptr<ISpell> spell) {
     if (isFull()) return false;
     spells.push_back(std::move(spell));
     return true;

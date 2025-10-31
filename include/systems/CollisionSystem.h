@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Field.h"
-#include "GameObject.h"
-#include "Enemy.h"
+#include "objects/GameObject.h"
+#include "objects/Enemy.h"
 #include "InputManager.h"
 
 class CollisionSystem {

@@ -1,5 +1,5 @@
-#include "Player.h"
-#include "Hand.h"
+#include "objects/Player.h"
+#include "objects/Hand.h"
 
 bool Player::castSpell(int spellIndex, Field& field, int targetX, int targetY) {
     return hand.useSpell(spellIndex, field, this, targetX, targetY);

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Enemy.h"
+#include "objects/Enemy.h"
 #include "Field.h"
-#include "GameObject.h"
+#include "objects/GameObject.h"
 
 enum class AttackType {
     RANGE,

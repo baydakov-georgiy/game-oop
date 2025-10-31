@@ -1,16 +1,16 @@
 #pragma once
 
-#include "Spell.h"
-#include "DirectDamageSpell.h"
-#include "AreaDamageSpell.h"
-#include "TrapSpell.h"
+#include "interfaces/ISpell.h"
+#include "spells/DirectDamageSpell.h"
+#include "spells/AreaDamageSpell.h"
+#include "spells/TrapSpell.h"
 #include <memory>
 #include <vector>
 #include <random>
 
 class SpellFactory {
 public:
-    static std::unique_ptr<Spell> createRandomSpell() {
+    static std::unique_ptr<ISpell> createRandomSpell() {
         static std::random_device rd;
         static std::mt19937 gen(rd());
         static std::uniform_int_distribution<> dis(0, static_cast<int>(SpellType::SPELL_TYPE_COUNT) - 1);
@@ -29,8 +29,8 @@ public:
         }
     }
 
-    static std::vector<std::unique_ptr<Spell>> createThreeRandomSpells() {
-        std::vector<std::unique_ptr<Spell>> spells;
+    static std::vector<std::unique_ptr<ISpell>> createThreeRandomSpells() {
+        std::vector<std::unique_ptr<ISpell>> spells;
         for (int i = 0; i < 3; i++) {
             spells.push_back(createRandomSpell());
         }

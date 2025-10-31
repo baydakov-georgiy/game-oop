@@ -1,6 +1,8 @@
-#include "Player.h"
+#pragma once
+
+#include "objects/Player.h"
 #include "Field.h"
-#include "Spell.h"
+#include "interfaces/ISpell.h"
 
 enum class TargettingMode {
     NONE,
@@ -14,7 +16,7 @@ class TargettingSystem {
     int cursorY;
     int maxRange;
     TargettingMode mode;
-    Spell* activeSpell;
+    ISpell* activeSpell;
     Player* activePlayer;
 
 public:
@@ -24,7 +26,7 @@ public:
     int getCursorY() { return cursorY; }
     int getMaxRange() { return maxRange; }
     TargettingMode getTargettingMode() { return mode; }
-    Spell* getActiveSpell() { return activeSpell; }
+    ISpell* getActiveSpell() { return activeSpell; }
     Player* getActivePlayer() { return activePlayer; }
 
     void startRangedAttack(Player* player) {
@@ -37,7 +39,7 @@ public:
         cursorY = player->getY();
     }
 
-    void startCastSpell(Player* player, Spell* spell) {
+    void startCastSpell(Player* player, ISpell* spell) {
         if (!spell) return;
 
         activeSpell = spell;

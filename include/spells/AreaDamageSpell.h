@@ -1,10 +1,9 @@
 #pragma once
 
-#include "IAreaDamageSpell.h"
+#include "interfaces/IAreaDamageSpell.h"
 #include "Field.h"
-#include "Player.h"
-#include "Enemy.h"
-#include "GameObject.h"
+#include "objects/Player.h"
+#include "objects/GameObject.h"
 
 class AreaDamageSpell : public IAreaDamageSpell {
     std::string name = "AreaDamage";

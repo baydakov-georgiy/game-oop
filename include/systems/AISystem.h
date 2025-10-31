@@ -1,12 +1,12 @@
 #pragma once
 
 #include "Field.h"
-#include "CollisionSystem.h"
-#include "GameObject.h"
-#include "DamageTower.h"
-#include "Tower.h"
+#include "systems/CollisionSystem.h"
+#include "objects/GameObject.h"
+#include "objects/DamageTower.h"
+#include "objects/Tower.h"
 #include <cmath>
-#include "Trap.h"
+#include "objects/Trap.h"
 #include <memory>
 
 class AISystem {
