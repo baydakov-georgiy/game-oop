@@ -8,12 +8,15 @@
 
 class TrapSpell : public ITrapSpell {
     std::string name = "Trap";
-    int range = 3;
-    int damage = 50;
-    int areaSize = 1;
+    int range;
+    int damage;
+    int areaSize;
     SpellType type = SpellType::TRAP;
     
 public:
+    TrapSpell(int range = 3, int damage = 50, int areaSize = 1)
+        : range(range), damage(damage), areaSize(areaSize) {}
+
     bool use(Field& field, Player* caster, int targetX, int targetY) override {
         if (!field.isInBounds(targetX, targetY)) {
             return false;

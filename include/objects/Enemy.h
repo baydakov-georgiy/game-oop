@@ -3,12 +3,14 @@
 #include "Entity.h"
 #include "GameObject.h"
 #include <memory>
+#include "Config.h"
 
 class Enemy : public Entity {
     int aggroRange;
 public:
-    Enemy(int x, int y, char sprite = 'E', std::string color = "\033[31m",
-          int health = 30, int damage = 5, int speed = 1, int aggroRange = 10, ObjectTag tags = ObjectTag::TAG_ENEMY)
+    Enemy(int x, int y, char sprite = Config::Enemy::SPRITE, std::string color = Config::Enemy::COLOR,
+          int health = Config::Enemy::HEALTH, int damage = Config::Enemy::DAMAGE, int speed = Config::Enemy::SPEED, 
+          int aggroRange = Config::Enemy::AGGRO_RANGE, ObjectTag tags = ObjectTag::TAG_ENEMY)
         : Entity(x, y, sprite, color, health, damage, speed, tags),
           aggroRange(aggroRange) {}
     

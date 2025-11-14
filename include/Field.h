@@ -66,8 +66,8 @@ public:
     }
 
     // Getters
-    int getWidth() { return width; }
-    int getHeight() { return height; }
+    int getWidth() const { return width; }
+    int getHeight() const { return height; }
     Player* getPlayer() { return player; }
     const std::vector<std::unique_ptr<GameObject>>& getObjects() const {
         return objects;
@@ -96,5 +96,5 @@ public:
 
     GameObject* getObjectAt(int x, int y);
     void removeDeadEnemies();
-    bool hasEnemies();
+    bool hasEnemies() const;
 };

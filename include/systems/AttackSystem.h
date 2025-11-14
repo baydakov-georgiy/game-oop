@@ -20,6 +20,11 @@ public:
     AttackSystem(Field* _field, Player* _player)
         : field(_field), player(_player) {}
     
+    void updateReferences(Field* _field, Player* _player) {
+        field = _field;
+        player = _player;
+    }
+    
     void takeDamageToCell(int dmg, int cellX, int cellY) {
         if (!field->isInBounds(cellX, cellY)) return;
         GameObject* object = field->getObjectAt(cellX, cellY);

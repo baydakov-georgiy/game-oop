@@ -37,7 +37,7 @@ void Field::removeDeadEnemies() {
     }
 }
 
-bool Field::hasEnemies() {
+bool Field::hasEnemies() const {
     for (int i = 0; i < objects.size(); i++) {
         if (objects[i]->hasTag(ObjectTag::TAG_ENEMY) || objects[i]->hasTag(ObjectTag::TAG_TOWER)) {
             return true;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <iostream>
+#include "Colors.h"
 #include "Field.h"
 #include "systems/TargetingSystem.h"
 #include "objects/Player.h"
@@ -16,12 +17,16 @@ public:
     RenderSystem(Field* _field, Player* _player, TargettingSystem& _targettingSystem)
         : field(_field), player(_player), targettingSystem(_targettingSystem) {}
 
+    void updateReferences(Field* _field, Player* _player) {
+        field = _field;
+        player = _player;
+    }
+
     void draw() {
         clearScreen();
         drawGrid();
         drawObjects();
         drawPlayer();
-        drawUI();
         drawCursor();
     }
 
@@ -144,6 +149,7 @@ public:
                     std::cout << "\033[44m";
                 }
 
+                std::cout << TermColors::DARK_MAGENTA;
                 std::cout << ".";
                 std::cout << "\033[0m" << " ";
             }

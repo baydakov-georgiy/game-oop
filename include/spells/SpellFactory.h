@@ -10,6 +10,19 @@
 
 class SpellFactory {
 public:
+    static std::unique_ptr<ISpell> createSpell(SpellType type, int range, int damage, int areaSize) {
+        switch (type) {
+            case SpellType::DIRECT_DAMAGE:
+                return std::make_unique<DirectDamageSpell>(range, damage);
+            case SpellType::AREA_DAMAGE:
+                return std::make_unique<AreaDamageSpell>(range, damage, areaSize);
+            case SpellType::TRAP:
+                return std::make_unique<TrapSpell>(range, damage, areaSize);
+            default:
+                return std::make_unique<DirectDamageSpell>(range, damage);
+        }
+    }
+
     static std::unique_ptr<ISpell> createRandomSpell() {
         static std::random_device rd;
         static std::mt19937 gen(rd());

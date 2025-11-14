@@ -8,6 +8,7 @@ set(GAME_SOURCES
     src/Player.cpp
     src/Field.cpp
     src/Hand.cpp
+    src/Game.cpp
 )
 
 include_directories(${CMAKE_SOURCE_DIR}/include)

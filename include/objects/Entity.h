@@ -26,6 +26,11 @@ public:
     int getSpeed() const { return speed; }
     int getCanMove() const { return canMove; }
 
+    // Setters
+    void setHealth(int h) { health = h; }
+    void setMaxHealth(int h) { maxHealth = h; }
+    void setDamage(int d) { damage = d; }
+    void setSpeed(int s) { speed = s; }
     void setCanMove(int step) { canMove = step; }
 
     void takeDamage(int dmg) {

@@ -13,6 +13,7 @@ enum ObjectTag : uint32_t {
     TAG_SLOW_CELL = 1 << 4,
     TAG_TRAP = 1 << 5,
     TAG_DAMAGE_TOWER = 1 << 6,
+    TAG_WALL = 1 << 7,
 };
 
 class GameObject {
@@ -45,6 +46,8 @@ public:
     void setPosition(int newX, int newY) { x = newX; y = newY; }
 
     // Tags
+    ObjectTag getTags() const { return static_cast<ObjectTag>(tags); }
+    
     bool hasTag(ObjectTag tag) {
         return (tags & tag) != 0;
     }

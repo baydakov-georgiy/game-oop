@@ -7,11 +7,14 @@
 
 class AreaDamageSpell : public IAreaDamageSpell {
     std::string name = "AreaDamage";
-    int range = 5;
-    int area = 2;
-    int damage = 100;
+    int range;
+    int area;
+    int damage;
     SpellType type = SpellType::AREA_DAMAGE;
 public:
+    AreaDamageSpell(int range = 5, int damage = 100, int area = 2)
+        : range(range), damage(damage), area(area) {}
+
     bool use(Field& field, Player* caster, int targetX, int targetY) override {
         if (!isInRange(caster->getX(), caster->getY(), targetX, targetY)) {
             return false;

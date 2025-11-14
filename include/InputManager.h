@@ -14,6 +14,8 @@ enum class Command {
     CONFIRM,
     CANCEL,
     CAST_SPELL,
+    SAVE_GAME,
+    LOAD_GAME,
 };
 
 enum class Direction {
@@ -55,6 +57,8 @@ public:
             case '\n': return Command::CONFIRM; // Enter
             case 27: return Command::CANCEL; // ESC
             case 'c': return Command::CAST_SPELL;
+            case 'f': return Command::SAVE_GAME;
+            case 'l': return Command::LOAD_GAME;
             default: return Command::NONE;
         }
     }
