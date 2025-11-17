@@ -25,7 +25,6 @@ public:
     
     void setLevel(int level) { currentLevel = level; }
 
-    // Generate field size based on level
     std::pair<int, int> getFieldSize() const {
         int baseWidth = 20;
         int baseHeight = 15;
@@ -33,17 +32,12 @@ public:
         return {baseWidth + levelBonus, baseHeight + levelBonus};
     }
 
-    // Initialize level with enemies and obstacles
     void initializeLevel(Field& field) {
-        // Clear existing objects (but keep player)
-        // Field will be recreated in Game class
-        
         int numEnemies = 2 + currentLevel * 2;
         int numWalls = 3 + currentLevel;
         int numTowers = std::min(1 + currentLevel / 2, 3);
         int numSlowCells = currentLevel / 2;
 
-        // Generate enemies with increased stats
         int enemyHealthBonus = (currentLevel - 1) * 10;
         int enemyDamageBonus = (currentLevel - 1) * 3;
         
@@ -54,7 +48,6 @@ public:
             int x = xDist(rng);
             int y = yDist(rng);
             
-            // Ensure enemy doesn't spawn on existing object
             while (field.getObjectAt(x, y) != nullptr) {
                 x = xDist(rng);
                 y = yDist(rng);
@@ -66,7 +59,6 @@ public:
             field.addObject(std::make_unique<Enemy>(x, y, Config::Enemy::SPRITE, Config::Enemy::COLOR, health, damage, 1, 10));
         }
 
-        // Generate walls
         std::uniform_int_distribution<> wallXDist(2, field.getWidth() / 3);
         std::uniform_int_distribution<> wallYDist(2, field.getHeight() - 3);
         
@@ -79,7 +71,6 @@ public:
             }
         }
 
-        // Generate towers
         std::uniform_int_distribution<> towerXDist(field.getWidth() * 2 / 3, field.getWidth() - 2);
         std::uniform_int_distribution<> towerYDist(2, field.getHeight() - 3);
         
@@ -96,7 +87,6 @@ public:
             }
         }
 
-        // Generate slow cells
         std::uniform_int_distribution<> slowXDist(3, field.getWidth() / 2);
         std::uniform_int_distribution<> slowYDist(3, field.getHeight() - 4);
         
@@ -110,12 +100,10 @@ public:
         }
     }
 
-    // Get level difficulty multiplier
     float getDifficultyMultiplier() const {
         return 1.0f + (currentLevel - 1) * 0.3f;
     }
 
-    // Check if player completed level
     bool isLevelCompleted(const Field& field) const {
         return !field.hasEnemies();
     }

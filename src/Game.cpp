@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "Colors.h"
+#include <cctype>
 
 void  Game::showMainMenu() {
     renderSystem->clearScreen();
@@ -210,10 +211,16 @@ void Game::showLevelCompleteScreen() {
 }
 
 void Game::showSpellChoice() {
-    isChoosingSpell = true;
+    showSpellChoiceScreen();
+    handleSpellChoiceKb();
+    state = GameState::PLAYING;
+}
+
+
+void Game::showSpellChoiceScreen() {
+    renderSystem->clearScreen();
     spellChoices = SpellFactory::createThreeRandomSpells();
 
-    renderSystem->clearScreen();
     std::cout << TermColors::YELLOW;
     std::cout << "╔════════════════════════════════════╗\n";
     std::cout << "║          LEVEL UP!                 ║\n";
@@ -227,22 +234,234 @@ void Game::showSpellChoice() {
             << ", Damage: " << spellChoices[i]->getDamage() << ")\n";
     }
 
-    std::cout << "\nPress 0, 1, or 2 to choose\n";
+    std::cout << "\nPress number to choose\n";
 }
 
-bool Game::processSpellChoice(char ch) {
-    if (!std::isdigit(ch)) return false;
-
-    int choice = ch - '0';
-    if (choice < 0 || choice >= static_cast<int>(spellChoices.size())) return false;
+void Game::handleSpellChoiceKb() {
+    int ch, choiceIndex;
+    do {
+        ch = inputManager.getChar();
+        choiceIndex = ch - '0';
+    } while (!std::isdigit(ch) && 
+            (choiceIndex < 0 || 
+             choiceIndex >= static_cast<int>(spellChoices.size())));
 
     Hand& hand = player->getHand();
     if (!hand.isFull()) {
-        hand.addSpell(std::move(spellChoices[choice]));
+        hand.addSpell(std::move(spellChoices[choiceIndex]));
     }
 
     spellChoices.clear();
-    isChoosingSpell = false;
+}
+
+void Game::displayGameHint() {
+    renderSystem->moveCursor(0, field->getHeight() + 1);
+
+    // status bar
+    std::cout << '\n' << TermColors::GRAY_MAGENTA; 
+    std::cout << "Level: " << levelManager.getCurrentLevel() 
+        << " | HP: " << player->getHealth() << "/" << player->getMaxHealth()
+        << " | XP: " << player->getXP() << "/" << player->getXPToNextLevel()
+        << " | Player Level: " << player->getLevel() << std::endl;
+    if (player->getAttackMode() == AttackMode::CLOSE_COMBAT) {
+        std::cout << "| Damage: " << player->getDamage() << std::endl;
+    } else {
+        std::cout << "| Range Damage: " << player->getRangeDamage() << std::endl;
+    }
+
+    // spells
+    std::cout << "Spells: \n";
+    Hand& hand = player->getHand();
+    int spellIndex = 0;
+    for (const auto& spell : hand.getSpells()) {
+        std::cout << spellIndex << ". " << spell->getName() << std::endl;
+        spellIndex++;
+    }
+
+    // hint
+    std::cout << "\n[W/A/S/D] Move | [Space] Attack | [E] Toggle Attack Mode | [C] Cast Spell";
+    std::cout << "\n[F] Save | [L] Load | [Q] Quit\033[0m\n";
+}
+
+void Game::initTerminal() {
+    tcgetattr(STDIN_FILENO, &oldSettings);
+    struct termios newSettings = oldSettings;
+    newSettings.c_lflag &= ~(ICANON | ECHO);
+    tcsetattr(STDIN_FILENO, TCSANOW, &newSettings);
+}
+
+void Game::restoreTerminal() {
+    if (renderSystem) {
+        renderSystem->clearScreen();
+    }
+    tcsetattr(STDIN_FILENO, TCSANOW, &oldSettings);
+}
+
+bool Game::processTargetting(Command cmd) {
+    switch(cmd) {
+        case Command::MOVE_UP:
+            targettingSystem.moveCursor(0, -1, *field);
+            break;
+        case Command::MOVE_DOWN:
+            targettingSystem.moveCursor(0, 1, *field);
+            break;
+        case Command::MOVE_LEFT:
+            targettingSystem.moveCursor(-1, 0, *field);
+            break;
+        case Command::MOVE_RIGHT:
+            targettingSystem.moveCursor(1, 0, *field);
+            break;
+        case Command::CONFIRM:
+            if (targettingSystem.confirm()) {
+                return attackSystem->executeAttack(
+                        targettingSystem.getCursorX(),
+                        targettingSystem.getCursorY());
+            }
+            break;
+        case Command::CANCEL:
+            targettingSystem.cancel();
+            return false;
+        case Command::QUIT:
+            running = false;
+            break;
+        default:
+            return false;
+    }
     return true;
 }
 
+bool Game::processCommand(Command cmd) {
+    if (targettingSystem.getIsActive()) {
+        return processTargetting(cmd);
+    }
+
+    if (cmd == Command::SAVE_GAME) {
+        saveGame();
+        return false;
+    }
+
+    if (cmd == Command::LOAD_GAME) {
+        loadGame();
+        return false;
+    }
+
+    int dx = 0;
+    int dy = 0;
+
+    if (player->getCanMove() != 0 && player->getCanMove() < 2) {
+        player->setCanMove(player->getCanMove() + 1);
+    } else {
+        player->setCanMove(0);
+    }
+
+    switch(cmd) {
+        case Command::MOVE_DOWN:
+            dy++;
+            break;
+        case Command::MOVE_LEFT:
+            dx--;
+            break;
+        case Command::MOVE_RIGHT:
+            dx++;
+            break;
+        case Command::MOVE_UP:
+            dy--;
+            break;
+        case Command::QUIT:
+            state = GameState::QUIT;
+            running = false;
+            return false;
+        case Command::CHANGE_ATTACK_MODE:
+            player->toggleAttackMode();
+            return false;
+        case Command::ATTACK:
+            if (player->getAttackMode() == AttackMode::CLOSE_COMBAT) {
+                Command newCmd = inputManager.getCommand();
+                return processCommand(newCmd);
+            } else {
+                attackSystem->setAttackType(AttackType::RANGE);
+                targettingSystem.startRangedAttack(player.get());
+            }
+            return false;
+        case Command::CAST_SPELL: {
+            Hand& hand = player->getHand();
+            int spellIndex = hand.getSize();
+            char ch;
+            while (spellIndex >= hand.getSize()) {
+                ch = inputManager.getChar();
+                if (ch == 27) return false; // ESC
+                if (std::isdigit(ch)) {
+                    spellIndex = ch - '0';
+                }
+            }
+            ISpell* spell = hand.getSpell(spellIndex);
+            attackSystem->setActiveSpellIndex(spellIndex);
+            attackSystem->setAttackType(AttackType::SPELL);
+            targettingSystem.startCastSpell(player.get(), spell);
+            return false;
+        }
+        case Command::NONE:
+        default:
+            return false;
+    }
+
+    collisionSystem.tryMovePlayer(*field, dx, dy);
+    return true;
+}
+
+void Game::updateGameWorld() {
+    aiSystem.updateEnemies(*field, collisionSystem);
+    updateTowers();
+    field->removeDeadEnemies();
+}
+
+void Game::updateTowers() {
+    for (auto& obj : field->getObjects()) {
+        if (obj->getTags() & ObjectTag::TAG_TOWER) {
+            Entity* tower = dynamic_cast<Entity*>(obj.get());
+            if (tower && tower->isAlive()) {
+                int dx = player->getX() - tower->getX();
+                int dy = player->getY() - tower->getY();
+                int distSq = dx*dx + dy*dy;
+
+                // Tower range is about 5 tiles
+                if (distSq <= 25) {
+                    player->takeDamage(tower->getDamage());
+                }
+            }
+        }
+    }
+}
+
+void Game::gameLoop() {
+    while (running && state == GameState::PLAYING) {
+        if (player->canLevelUp()) {
+            player->levelUp();
+            state = GameState::SPELL_CHOICE;
+            continue;
+        }
+
+        renderSystem->draw();
+        displayGameHint();
+
+        if (!player->isAlive()) {
+            state = GameState::GAME_OVER;
+            break;
+        }
+
+        if (levelManager.isLevelCompleted(*field)) {
+            state = GameState::LEVEL_COMPLETE;
+            break;
+        }
+
+        Command cmd = inputManager.getCommand();
+
+        bool playerActed = processCommand(cmd);
+
+        if (!playerActed) continue;
+
+        if (isUpdateField()) {
+            updateGameWorld();
+        }
+    }
+}
