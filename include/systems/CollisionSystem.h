@@ -62,7 +62,7 @@ public:
 
         return true;
     }
-
+#if 0
     void tryAttackRange(Field& field, Direction direction) {
         Player* player = field.getPlayer();
         int px = player->getX();
@@ -120,4 +120,5 @@ public:
             enemy->takeDamage(player->getRangeDamage());
         }
     }
+#endif
 };

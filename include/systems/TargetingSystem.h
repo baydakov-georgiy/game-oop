@@ -14,17 +14,15 @@ class TargettingSystem {
     bool isActive;
     int cursorX;
     int cursorY;
-    int maxRange;
     TargettingMode mode;
     ISpell* activeSpell;
     Player* activePlayer;
 
 public:
-    TargettingSystem() : isActive(false), cursorX(0), cursorY(0), maxRange(0), mode(TargettingMode::NONE), activeSpell(nullptr), activePlayer(nullptr) {}
+    TargettingSystem() : isActive(false), cursorX(0), cursorY(0), mode(TargettingMode::NONE), activeSpell(nullptr), activePlayer(nullptr) {}
     bool getIsActive() { return isActive; }
     int getCursorX() { return cursorX; }
     int getCursorY() { return cursorY; }
-    int getMaxRange() { return maxRange; }
     TargettingMode getTargettingMode() { return mode; }
     ISpell* getActiveSpell() { return activeSpell; }
     Player* getActivePlayer() { return activePlayer; }

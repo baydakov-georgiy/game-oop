@@ -123,7 +123,7 @@ private:
     void restoreTerminal();
 
     void initNewGame() {
-        levelManager.setLevel(1);
+        levelManager.setLevel(10000);
         initLevel();
         state = GameState::PLAYING;
     }
@@ -237,31 +237,26 @@ private:
 
     void loadGame() {
         try {
-            // First, get save info to know the correct field dimensions
             auto saveInfo = saveSystem.getSaveInfo();
             
-            // Create field with correct dimensions from save file
             field = std::make_unique<Field>(saveInfo.fieldWidth, saveInfo.fieldHeight);
             
             if (!player) {
                 player = std::make_unique<Player>(1, 1);
             }
             
-            // Now load the full game state
             int loadedLevel = saveInfo.level;
             saveSystem.load(field.get(), player.get(), loadedLevel);
             levelManager.setLevel(loadedLevel);
             
             field->setPlayer(player.get());
             
-            // Update or create attack system
             if (!attackSystem) {
                 attackSystem = std::make_unique<AttackSystem>(field.get(), player.get());
             } else {
                 attackSystem->updateReferences(field.get(), player.get());
             }
             
-            // Update or create render system
             if (!renderSystem) {
                 renderSystem = std::make_unique<RenderSystem>(field.get(), player.get(), targettingSystem);
             } else {

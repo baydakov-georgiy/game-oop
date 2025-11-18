@@ -38,6 +38,7 @@ public:
         std::cout << "\033[2J\033[H";
     }
 
+#if 0
     void drawUI() {
         int y = field->getHeight() + 1;
         Player* player = field->getPlayer();
@@ -60,6 +61,7 @@ public:
             spellIndex++;
         }
     }
+#endif
 
     void drawCursor() {
         if (!targettingSystem.getIsActive()) return;
