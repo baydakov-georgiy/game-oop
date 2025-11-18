@@ -1,0 +1,278 @@
+@startuml
+
+
+
+
+
+/' Objects '/
+
+class AISystem {
+	-isNearTo(int x1, int y1, int x2, int y2) : bool {query}
+	-getDistance(int ax, int ay, int bx, int by) : int
+	-sgn(int a) : int
+	-moveTowards(Enemy* enemy, int targetX, int targetY, Field& field, const CollisionSystem& collison) : void
+	-updateDamageTower(DamageTower* tower, Player* player, Field& field) : void
+	+updateEnemies(Field& field, const CollisionSystem& collison) : void
+	-updateEnemy(Enemy* enemy, int playerX, int playerY, Field& field, const CollisionSystem& collison) : void
+	-updateTower(Tower* tower, Field& field) : void
+}
+
+
+class AttackSystem {
+	+AttackSystem(Field* _field, Player* _player)
+	-attackType : AttackType
+	-field : Field*
+	-player : Player*
+	+executeAttack(int targetX, int targetY) : bool
+	-activeSpellIndex : int
+	+getActiveSpellIndex() : int
+	+getAttackType() : int
+	+setActiveSpellIndex(int spellIdnex) : void
+	+setAttackType(AttackType type) : void
+	+takeDamageToArea(int dmg, int area, int centerX, int centerY) : void
+	+takeDamageToCell(int dmg, int cellX, int cellY) : void
+	+updateReferences(Field* _field, Player* _player) : void
+}
+
+
+class CollisionSystem {
+	+canMoveTo(Field& field, int x, int y) : bool {query}
+	+tryMovePlayer(Field& field, int dx, int dy) : bool
+	+tryAttackRange(Field& field, Direction direction) : void
+}
+
+
+class FileHandler {
+	+FileHandler(const std::string& fname, std::ios::openmode mode)
+	+FileHandler(FileHandler&& other)
+	+~FileHandler()
+	+good() : bool {query}
+	-isOpen : bool
+	-file : std::fstream
+	+get() : std::fstream&
+	-filename : std::string
+	+checkState() : void {query}
+}
+
+
+class Game {
+	+Game()
+	+~Game()
+	-aiSystem : AISystem
+	-collisionSystem : CollisionSystem
+	-state : GameState
+	-inputManager : InputManager
+	-levelManager : LevelManager
+	-saveSystem : SaveSystem
+	-targettingSystem : TargettingSystem
+	-handleUpgradeMenuKb() : bool
+	-isChoosingSpell : bool
+	-isUpdateField() : bool
+	-isUpgrading : bool
+	-processCommand(Command cmd) : bool
+	-processTargetting(Command cmd) : bool
+	-running : bool
+	-step : int
+	-attackSystem : std::unique_ptr<AttackSystem>
+	-field : std::unique_ptr<Field>
+	-player : std::unique_ptr<Player>
+	-renderSystem : std::unique_ptr<RenderSystem>
+	-spellChoices : std::vector<std::unique_ptr<ISpell>>
+	-oldSettings : struct termios
+	-displayGameHint() : void
+	-gameLoop() : void
+	-handleGameOver() : void
+	-handleGameOverKb() : void
+	-handleGameWin() : void
+	-handleLevelComplete() : void
+	-handleMainMenuKb() : void
+	-handleSpellChoiceKb() : void
+	-initLevel() : void
+	-initNewGame() : void
+	-initTerminal() : void
+	-loadGame() : void
+	-restoreTerminal() : void
+	+run() : void
+	-saveGame() : void
+	-showError(const std::string& message) : void
+	-showErrorScreen(const std::string message) : void
+	-showGameOverScreen() : void
+	-showGameWinScreen() : void
+	-showLevelCompleteScreen() : void
+	-showMainMenu() : void
+	-showMainMenuScreen() : void
+	-showSpellChoice() : void
+	-showSpellChoiceScreen() : void
+	-showUpgradeMenu() : void
+	-showUpgradeMenuScreen() : void
+	-updateGameWorld() : void
+	-updateTowers() : void
+	-upgradeRandomSpell() : void
+}
+
+
+class LevelManager {
+	+LevelManager()
+	+isLevelCompleted(const Field& field) : bool {query}
+	-currentLevel : int
+	+getCurrentLevel() : int {query}
+	-rng : std::mt19937
+	+getFieldSize() : std::pair<int , int> {query}
+	+initializeLevel(Field& field) : void
+	+nextLevel() : void
+	+setLevel(int level) : void
+}
+
+
+class RenderSystem {
+	+RenderSystem(Field* _field, Player* _player, TargettingSystem& _targettingSystem)
+	-field : Field*
+	-player : Player*
+	-targettingSystem : TargettingSystem&
+	-cellSizeX : const int
+	-cellSizeY : const int
+	+clearScreen() : void
+	+draw() : void
+	+drawCursor() : void
+	+drawGrid() : void
+	+drawObjects() : void
+	+drawPlayer() : void
+	+drawUI() : void
+	+moveCursor(int x, int y) : void
+	+updateReferences(Field* _field, Player* _player) : void
+}
+
+
+class SaveSystem {
+	+getSaveInfo() : SaveInfo
+	-readValue(std::fstream& file) : T
+	+saveExists() : bool {query}
+	-{static} SAVE_FILE : static constexpr const char*
+	-{static} MAGIC_NUMBER : static constexpr int
+	-{static} MAX_STRING_LEN : static constexpr int
+	-{static} VERSION : static constexpr int
+	-readString(std::fstream& file) : std::string
+	+deleteSave() : void
+	+load(Field* field, Player* player, int& currentLevel) : void
+	-loadField(std::fstream& file, Field* field) : void
+	-loadPlayer(std::fstream& file, Player* player) : void
+	+save(const Field* field, const Player* player, int currentLevel) : void
+	-saveField(std::fstream& file, const Field* field) : void
+	-savePlayer(std::fstream& file, const Player* player) : void
+	-writeString(std::fstream& file, const std::string& str) : void
+	-writeValue(std::fstream& file, const T& value) : void
+}
+
+
+class TargettingSystem {
+	+TargettingSystem()
+	-activeSpell : ISpell*
+	+getActiveSpell() : ISpell*
+	-activePlayer : Player*
+	+getActivePlayer() : Player*
+	-mode : TargettingMode
+	+confirm() : bool
+	+getIsActive() : bool
+	-isActive : bool
+	+isInTargetArea(int x, int y) : bool
+	-cursorX : int
+	-cursorY : int
+	+getCursorX() : int
+	+getCursorY() : int
+	+getTargettingMode() : int
+	+cancel() : void
+	+moveCursor(int dx, int dy, const Field& field) : void
+	+startCastSpell(Player* player, ISpell* spell) : void
+	+startRangedAttack(Player* player) : void
+}
+
+
+enum AttackType {
+	NONE
+	RANGE
+	SPELL
+}
+
+
+enum GameState {
+	GAME_OVER
+	GAME_WIN
+	LEVEL_COMPLETE
+	MAIN_MENU
+	PAUSED
+	PLAYING
+	QUIT
+	SPELL_CHOICE
+	UPGRADE_MENU
+}
+
+
+enum TargettingMode {
+	AREA_ATTACK
+	DIRECT_ATTACK
+	NONE
+}
+
+
+class SaveSystem::SaveInfo {
+	+fieldHeight : int
+	+fieldWidth : int
+	+level : int
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+AttackSystem *-- AttackType
+
+
+Game *-- AISystem
+
+
+Game o-- AttackSystem
+
+
+Game *-- CollisionSystem
+
+
+Game *-- GameState
+
+
+Game *-- LevelManager
+
+
+Game o-- RenderSystem
+
+
+Game *-- SaveSystem
+
+
+Game *-- TargettingSystem
+
+
+RenderSystem *-- TargettingSystem
+
+
+TargettingSystem *-- TargettingMode
+
+
+
+
+
+
+/' Nested objects '/
+
+SaveSystem +-- SaveSystem::SaveInfo
+
+
+
+
+@enduml
