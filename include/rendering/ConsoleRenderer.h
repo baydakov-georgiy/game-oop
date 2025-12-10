@@ -6,7 +6,6 @@
 #include "systems/TargetingSystem.h"
 #include "objects/Player.h"
 
-// Базовый класс для отрисовки игры (можно расширять для разных видов отрисовки)
 class ConsoleRenderer {
 protected:
     Field* field;
@@ -35,7 +34,6 @@ public:
         std::cout << "\033[2J\033[H";
     }
 
-    // Основной метод отрисовки
     virtual void render() {
         clearScreen();
         drawGrid();

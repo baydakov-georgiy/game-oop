@@ -1,0 +1,178 @@
+@startuml
+
+
+
+
+
+/' Objects '/
+
+class ConsoleInputReader {
+	+ConsoleInputReader()
+	-validateBindings(const std::map<std::string, char>& config) : bool
+	+getChar() : char
+	+readKey() : char
+	->() : std::map<char , std::function<std::unique_ptr<ICommand
+	+getCommand() : std::unique_ptr<ICommand>
+	-applyBindings(const std::map<std::string, char>& config) : void
+	-loadDefaultBindings() : void
+	+loadKeybindings(const std::string& filename) : void
+}
+
+
+class ConsoleRenderer {
+	+ConsoleRenderer(Field* _field, Player* _player, TargettingSystem& _targettingSystem)
+	+~ConsoleRenderer()
+	#field : Field*
+	#player : Player*
+	#targettingSystem : TargettingSystem&
+	#cellSizeX : const int
+	#cellSizeY : const int
+	+clearScreen() : void
+	#drawCursor() : void
+	#drawGrid() : void
+	#drawObjects() : void
+	#drawPlayer() : void
+	+moveCursor(int x, int y) : void
+	+render() : void
+	+updateReferences(Field* _field, Player* _player) : void
+}
+
+
+class Game {
+	+Game()
+	+~Game()
+	-aiSystem : AISystem
+	+getAttackSystem() : AttackSystem*
+	-collisionSystem : CollisionSystem
+	+getCollisionSystem() : CollisionSystem&
+	+getField() : Field*
+	+getGameController() : GameController<ConsoleInputReader>*
+	-state : GameState
+	-inputManager : InputManager
+	+getInputManager() : InputManager&
+	-levelManager : LevelManager
+	+getPlayer() : Player*
+	+getRenderSystem() : RenderingSystem<ConsoleRenderer>*
+	-saveSystem : SaveSystem
+	-targettingSystem : TargettingSystem
+	+getTargettingSystem() : TargettingSystem&
+	-handleUpgradeMenuKb() : bool
+	-isChoosingSpell : bool
+	-isUpdateField() : bool
+	-isUpgrading : bool
+	-running : bool
+	-step : int
+	-attackSystem : std::unique_ptr<AttackSystem>
+	-field : std::unique_ptr<Field>
+	-gameController : std::unique_ptr<GameController<ConsoleInputReader>>
+	-player : std::unique_ptr<Player>
+	-renderSystem : std::unique_ptr<RenderingSystem<ConsoleRenderer>>
+	-spellChoices : std::vector<std::unique_ptr<ISpell>>
+	-oldSettings : struct termios
+	-displayGameHint() : void
+	-gameLoop() : void
+	+handleAttack() : void
+	+handleCancel() : void
+	+handleCastSpell() : void
+	+handleChangeAttackMode() : void
+	+handleConfirm() : void
+	-handleGameOver() : void
+	-handleGameOverKb() : void
+	-handleGameWin() : void
+	-handleLevelComplete() : void
+	+handleLoadGame() : void
+	-handleMainMenuKb() : void
+	+handleMove(Direction direction) : void
+	+handleQuit() : void
+	+handleSaveGame() : void
+	-handleSpellChoiceKb() : void
+	-initLevel() : void
+	-initNewGame() : void
+	-initTerminal() : void
+	-loadGame() : void
+	-restoreTerminal() : void
+	+run() : void
+	-saveGame() : void
+	-showError(const std::string& message) : void
+	-showErrorScreen(const std::string message) : void
+	-showGameOverScreen() : void
+	-showGameWinScreen() : void
+	-showLevelCompleteScreen() : void
+	-showMainMenu() : void
+	-showMainMenuScreen() : void
+	-showSpellChoice() : void
+	-showSpellChoiceScreen() : void
+	-showUpgradeMenu() : void
+	-showUpgradeMenuScreen() : void
+	-updateGameWorld() : void
+	-updateTowers() : void
+	-upgradeRandomSpell() : void
+}
+
+
+class GameController <template<typename TInputReader>> {
+	+GameController(Game* gameInstance)
+	-game : Game*
+	-inputReader : TInputReader
+	+getChar() : char
+	+getNextCommand() : std::unique_ptr<ICommand>
+	+executeCommand(std::unique_ptr<ICommand> command) : void
+	+loadConfiguration(const std::string& configFile) : void
+}
+
+
+class RenderingSystem <template<typename TRenderer>> {
+	+RenderingSystem(Args&& ... args)
+	+getRenderer() : TRenderer*
+	-renderer : std::unique_ptr<TRenderer>
+	+clearScreen() : void
+	+draw() : void
+	+moveCursor(int x, int y) : void
+	+updateReferences(Field* field, Player* player) : void
+}
+
+
+enum GameState {
+	GAME_OVER
+	GAME_WIN
+	LEVEL_COMPLETE
+	MAIN_MENU
+	PAUSED
+	PLAYING
+	QUIT
+	SPELL_CHOICE
+	UPGRADE_MENU
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+Game *-- GameController
+
+
+Game *-- GameState
+
+
+Game *-- RenderingSystem
+
+
+GameController o-- Game
+
+
+
+
+
+
+/' Nested objects '/
+
+
+
+@enduml

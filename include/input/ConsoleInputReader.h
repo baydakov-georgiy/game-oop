@@ -20,7 +20,6 @@
 #include "commands/SaveGameCommand.h"
 #include "commands/LoadGameCommand.h"
 
-// Класс для считывания ввода пользователя и преобразования в команды
 class ConsoleInputReader {
 private:
     std::map<char, std::function<std::unique_ptr<ICommand>()>> keyBindings;
@@ -41,25 +40,22 @@ private:
     }
 
     bool validateBindings(const std::map<std::string, char>& config) {
-        // Проверка на дубликаты клавиш
         std::map<char, int> keyCount;
         for (const auto& [cmd, key] : config) {
             keyCount[key]++;
             if (keyCount[key] > 1) {
-                return false; // Одна клавиша для разных команд
+                return false;
             }
         }
 
-        // Проверка на дубликаты команд
         std::map<std::string, int> cmdCount;
         for (const auto& [cmd, key] : config) {
             cmdCount[cmd]++;
             if (cmdCount[cmd] > 1) {
-                return false; // Разные клавиши для одной команды
+                return false;
             }
         }
 
-        // Проверка наличия всех необходимых команд
         std::vector<std::string> requiredCommands = {
             "move_up", "move_down", "move_left", "move_right",
             "attack", "change_mode", "quit", "confirm", "cancel",
@@ -68,7 +64,7 @@ private:
 
         for (const auto& cmd : requiredCommands) {
             if (config.find(cmd) == config.end()) {
-                return false; // Отсутствует необходимая команда
+                return false;
             }
         }
 
@@ -121,11 +117,9 @@ public:
         loadDefaultBindings();
     }
 
-    // Загрузка настроек управления из файла
     void loadKeybindings(const std::string& filename) {
         std::ifstream file(filename);
         if (!file.is_open()) {
-            // Файл не найден - используем настройки по умолчанию
             loadDefaultBindings();
             return;
         }
@@ -134,7 +128,6 @@ public:
         std::string line;
 
         while (std::getline(file, line)) {
-            // Пропускаем пустые строки и комментарии
             if (line.empty() || line[0] == '#') continue;
 
             std::istringstream iss(line);
@@ -142,18 +135,15 @@ public:
 
             if (!(iss >> command)) continue;
             
-            // Читаем остаток строки для получения клавиши
             std::string rest;
             std::getline(iss, rest);
             
-            // Убираем начальные пробелы
             size_t start = rest.find_first_not_of(" \t");
             if (start != std::string::npos) {
                 keyStr = rest.substr(start);
             }
             
             char key;
-            // Обработка специальных обозначений
             if (keyStr.empty() || keyStr == "space") {
                 key = ' ';
             } else if (keyStr == "enter" || keyStr == "newline") {
@@ -171,23 +161,19 @@ public:
 
         file.close();
 
-        // Валидация и применение настроек
         if (validateBindings(config)) {
             applyBindings(config);
         } else {
-            // Если настройки некорректны - используем по умолчанию
             loadDefaultBindings();
         }
     }
 
-    // Считывание символа с клавиатуры
     char readKey() {
         char ch = ' ';
         read(STDIN_FILENO, &ch, 1);
         return ch;
     }
 
-    // Преобразование нажатой клавиши в команду
     std::unique_ptr<ICommand> getCommand() {
         char key = readKey();
         
@@ -196,10 +182,9 @@ public:
             return it->second();
         }
         
-        return nullptr; // Неизвестная клавиша
+        return nullptr;
     }
 
-    // Считывание одного символа (для UI)
     char getChar() {
         return readKey();
     }

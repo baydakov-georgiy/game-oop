@@ -69,7 +69,6 @@ private:
     std::unique_ptr<RenderingSystem<ConsoleRenderer>> renderSystem;
     SaveSystem saveSystem;
 
-    // New controller system
     std::unique_ptr<GameController<ConsoleInputReader>> gameController;
 
     // spells
@@ -84,12 +83,10 @@ public:
         std::srand(std::time(nullptr));
         initTerminal();
         
-        // Инициализация renderSystem с nullptr (будет обновлена при initLevel)
         renderSystem = std::make_unique<RenderingSystem<ConsoleRenderer>>(
             nullptr, nullptr, targettingSystem);
         
         gameController = std::make_unique<GameController<ConsoleInputReader>>(this);
-        // Загрузка настроек управления из файла
         gameController->loadConfiguration("controls_alt.cfg");
     }
 
@@ -183,7 +180,6 @@ private:
     bool isUpdateField() { return !targettingSystem.getIsActive(); }
 
 public:
-    // Публичные методы для команд
     void handleMove(Direction direction);
     void handleAttack();
     void handleChangeAttackMode();
@@ -194,7 +190,6 @@ public:
     void handleSaveGame();
     void handleLoadGame();
     
-    // Геттеры для доступа к системам
     Field* getField() { return field.get(); }
     Player* getPlayer() { return player.get(); }
     TargettingSystem& getTargettingSystem() { return targettingSystem; }
@@ -235,7 +230,6 @@ private:
     void showError(const std::string& message);
     void showErrorScreen(const std::string message);
 
-    // TODO: CHNAGE UPGRADE
     void upgradeRandomSpell() {
         Hand& hand = player->getHand();
         if (hand.isEmpty()) {
@@ -247,7 +241,6 @@ private:
         ISpell* spell = hand.getSpell(index);
         
         if (spell) {
-            // Create upgraded version of the spell
             int newRange = spell->getRange() + 1;
             int newDamage = spell->getDamage() + 10;
             int newArea = spell->getAreaSize();
