@@ -291,122 +291,8 @@ void Game::initTerminal() {
 }
 
 void Game::restoreTerminal() {
-    if (renderSystem) {
-        renderSystem->clearScreen();
-    }
+    renderSystem->clearScreen();
     tcsetattr(STDIN_FILENO, TCSANOW, &oldSettings);
-}
-
-bool Game::processTargetting(Command cmd) {
-    switch(cmd) {
-        case Command::MOVE_UP:
-            targettingSystem.moveCursor(0, -1, *field);
-            break;
-        case Command::MOVE_DOWN:
-            targettingSystem.moveCursor(0, 1, *field);
-            break;
-        case Command::MOVE_LEFT:
-            targettingSystem.moveCursor(-1, 0, *field);
-            break;
-        case Command::MOVE_RIGHT:
-            targettingSystem.moveCursor(1, 0, *field);
-            break;
-        case Command::CONFIRM:
-            if (targettingSystem.confirm()) {
-                return attackSystem->executeAttack(
-                        targettingSystem.getCursorX(),
-                        targettingSystem.getCursorY());
-            }
-            break;
-        case Command::CANCEL:
-            targettingSystem.cancel();
-            return false;
-        case Command::QUIT:
-            running = false;
-            break;
-        default:
-            return false;
-    }
-    return true;
-}
-
-bool Game::processCommand(Command cmd) {
-    if (targettingSystem.getIsActive()) {
-        return processTargetting(cmd);
-    }
-
-    if (cmd == Command::SAVE_GAME) {
-        saveGame();
-        return false;
-    }
-
-    if (cmd == Command::LOAD_GAME) {
-        loadGame();
-        return false;
-    }
-
-    int dx = 0;
-    int dy = 0;
-
-    if (player->getCanMove() != 0 && player->getCanMove() < 2) {
-        player->setCanMove(player->getCanMove() + 1);
-    } else {
-        player->setCanMove(0);
-    }
-
-    switch(cmd) {
-        case Command::MOVE_DOWN:
-            dy++;
-            break;
-        case Command::MOVE_LEFT:
-            dx--;
-            break;
-        case Command::MOVE_RIGHT:
-            dx++;
-            break;
-        case Command::MOVE_UP:
-            dy--;
-            break;
-        case Command::QUIT:
-            state = GameState::QUIT;
-            running = false;
-            return false;
-        case Command::CHANGE_ATTACK_MODE:
-            player->toggleAttackMode();
-            return false;
-        case Command::ATTACK:
-            if (player->getAttackMode() == AttackMode::CLOSE_COMBAT) {
-                Command newCmd = inputManager.getCommand();
-                return processCommand(newCmd);
-            } else {
-                attackSystem->setAttackType(AttackType::RANGE);
-                targettingSystem.startRangedAttack(player.get());
-            }
-            return false;
-        case Command::CAST_SPELL: {
-            Hand& hand = player->getHand();
-            int spellIndex = hand.getSize();
-            char ch;
-            while (spellIndex >= hand.getSize()) {
-                ch = inputManager.getChar();
-                if (ch == 27) return false; // ESC
-                if (std::isdigit(ch)) {
-                    spellIndex = ch - '0';
-                }
-            }
-            ISpell* spell = hand.getSpell(spellIndex);
-            attackSystem->setActiveSpellIndex(spellIndex);
-            attackSystem->setAttackType(AttackType::SPELL);
-            targettingSystem.startCastSpell(player.get(), spell);
-            return false;
-        }
-        case Command::NONE:
-        default:
-            return false;
-    }
-
-    collisionSystem.tryMovePlayer(*field, dx, dy);
-    return true;
 }
 
 void Game::updateGameWorld() {
@@ -454,14 +340,22 @@ void Game::gameLoop() {
             break;
         }
 
-        Command cmd = inputManager.getCommand();
-
-        bool playerActed = processCommand(cmd);
-
-        if (!playerActed) continue;
-
-        if (isUpdateField()) {
-            updateGameWorld();
+        // Используем новую систему команд
+        auto command = gameController->getNextCommand();
+        
+        if (command) {
+            bool wasTargetting = targettingSystem.getIsActive();
+            command->execute(*this);
+            
+            // Обновляем мир если:
+            // 1. Игрок совершил движение
+            // 2. Была атака (вышли из режима прицеливания)
+            bool isMove = dynamic_cast<MoveCommand*>(command.get()) != nullptr;
+            bool wasAttack = wasTargetting && !targettingSystem.getIsActive();
+            
+            if (!targettingSystem.getIsActive() && (isMove || wasAttack)) {
+                updateGameWorld();
+            }
         }
     }
 }

@@ -16,10 +16,15 @@
 
 #include "systems/AISystem.h"
 #include "systems/CollisionSystem.h"
-#include "systems/RenderSystem.h"
 #include "systems/AttackSystem.h"
 #include "systems/TargetingSystem.h"
 #include "systems/SaveSystem.h"
+
+#include "rendering/RenderingSystem.h"
+#include "rendering/ConsoleRenderer.h"
+
+#include "input/ConsoleInputReader.h"
+#include "controller/GameController.h"
 
 #include "objects/Player.h"
 #include "objects/Enemy.h"
@@ -27,6 +32,8 @@
 #include "objects/StaticObject.h"
 
 #include "spells/SpellFactory.h"
+
+#include "commands/MoveCommand.h"
 
 enum class GameState {
     MAIN_MENU,
@@ -59,8 +66,11 @@ private:
     AISystem aiSystem;
     TargettingSystem targettingSystem;
     std::unique_ptr<AttackSystem> attackSystem;
-    std::unique_ptr<RenderSystem> renderSystem;
+    std::unique_ptr<RenderingSystem<ConsoleRenderer>> renderSystem;
     SaveSystem saveSystem;
+
+    // New controller system
+    std::unique_ptr<GameController<ConsoleInputReader>> gameController;
 
     // spells
     std::vector<std::unique_ptr<ISpell>> spellChoices;
@@ -73,6 +83,14 @@ public:
     Game() : running(true), state(GameState::MAIN_MENU) {
         std::srand(std::time(nullptr));
         initTerminal();
+        
+        // Инициализация renderSystem с nullptr (будет обновлена при initLevel)
+        renderSystem = std::make_unique<RenderingSystem<ConsoleRenderer>>(
+            nullptr, nullptr, targettingSystem);
+        
+        gameController = std::make_unique<GameController<ConsoleInputReader>>(this);
+        // Загрузка настроек управления из файла
+        gameController->loadConfiguration("controls_alt.cfg");
     }
 
     ~Game() {
@@ -123,7 +141,7 @@ private:
     void restoreTerminal();
 
     void initNewGame() {
-        levelManager.setLevel(10000);
+        levelManager.setLevel(1);
         initLevel();
         state = GameState::PLAYING;
     }
@@ -150,7 +168,8 @@ private:
         }
         
         if (!renderSystem) {
-            renderSystem = std::make_unique<RenderSystem>(field.get(), player.get(), targettingSystem);
+            renderSystem = std::make_unique<RenderingSystem<ConsoleRenderer>>(
+                field.get(), player.get(), targettingSystem);
         } else {
             renderSystem->updateReferences(field.get(), player.get());
         }
@@ -161,9 +180,31 @@ private:
 
     void gameLoop();
     void displayGameHint();
-    bool processTargetting(Command cmd);
-    bool processCommand(Command cmd);
     bool isUpdateField() { return !targettingSystem.getIsActive(); }
+
+public:
+    // Публичные методы для команд
+    void handleMove(Direction direction);
+    void handleAttack();
+    void handleChangeAttackMode();
+    void handleQuit();
+    void handleConfirm();
+    void handleCancel();
+    void handleCastSpell();
+    void handleSaveGame();
+    void handleLoadGame();
+    
+    // Геттеры для доступа к системам
+    Field* getField() { return field.get(); }
+    Player* getPlayer() { return player.get(); }
+    TargettingSystem& getTargettingSystem() { return targettingSystem; }
+    AttackSystem* getAttackSystem() { return attackSystem.get(); }
+    CollisionSystem& getCollisionSystem() { return collisionSystem; }
+    InputManager& getInputManager() { return inputManager; }
+    RenderingSystem<ConsoleRenderer>* getRenderSystem() { return renderSystem.get(); }
+    GameController<ConsoleInputReader>* getGameController() { return gameController.get(); }
+
+private:
 
     void updateGameWorld();
     void updateTowers();
@@ -258,7 +299,8 @@ private:
             }
             
             if (!renderSystem) {
-                renderSystem = std::make_unique<RenderSystem>(field.get(), player.get(), targettingSystem);
+                renderSystem = std::make_unique<RenderingSystem<ConsoleRenderer>>(
+                    field.get(), player.get(), targettingSystem);
             } else {
                 renderSystem->updateReferences(field.get(), player.get());
             }
